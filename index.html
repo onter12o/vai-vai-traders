@@ -8,32 +8,42 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f5f2;color:#24352b}
-header{background:#075b35;color:white;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
-header h2{margin:0;font-size:20px}
-button{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;background:#087943;color:white;font-weight:bold}
+header{background:#075b35;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0;font-size:21px}
+button{border:0;border-radius:6px;padding:10px 15px;cursor:pointer;background:#087943;color:white;font-weight:bold}
 button.secondary{background:#52645a}
-.container{max-width:1150px;margin:24px auto;padding:0 15px}
-.hidden{display:none!important}
-.small{color:#607268;font-size:13px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-top:18px}
-.card{background:white;padding:22px 16px;border-radius:12px;box-shadow:0 2px 9px #0001;cursor:pointer;min-height:112px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px}
-.card:hover{background:#e8f4ec;transform:translateY(-1px)}
-.card h3{margin:0;color:#087943;font-size:16px}
-.folder-icon{width:38px;height:32px;display:block}
-.panel{background:white;padding:18px;border-radius:11px;margin-top:18px;box-shadow:0 2px 9px #0001}
-.toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+button.danger{background:#b83232}
 input,select{padding:11px;border:1px solid #cbd5ce;border-radius:6px;width:100%;margin:5px 0 12px}
-table{width:100%;border-collapse:collapse;margin-top:12px;background:white}
+.login{max-width:380px;margin:70px auto;background:white;padding:25px;border-radius:12px;box-shadow:0 4px 18px #0001}
+.container{max-width:1150px;margin:25px auto;padding:0 15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.card{background:white;padding:22px;border-radius:10px;box-shadow:0 2px 9px #0001;cursor:pointer}
+.card:hover{background:#e8f4ec}
+.card h3{margin:0;color:#087943;display:flex;align-items:center;gap:10px}.card p{margin-bottom:0}.folder-icon{display:inline-block;position:relative;width:24px;height:17px;background:#e4b94f;border:1px solid #c79a2e;border-radius:3px;flex:0 0 24px;margin-top:4px}.folder-icon:before{content:"";position:absolute;left:1px;top:-5px;width:10px;height:5px;background:#e4b94f;border:1px solid #c79a2e;border-bottom:0;border-radius:3px 3px 0 0}
+.panel{background:white;padding:20px;border-radius:10px;margin-top:18px;box-shadow:0 2px 9px #0001}
+.toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;margin-top:15px;background:white}
 th,td{padding:11px;border-bottom:1px solid #e1e8e2;text-align:left}
 th{background:#e8f1eb}
 .table-wrap{overflow-x:auto}
-.login{max-width:380px;margin:65px auto;background:white;padding:25px;border-radius:12px;box-shadow:0 4px 18px #0001}
-#loginMessage,#productMessage{margin:10px 0;color:#087943}
-.notice{background:#fff8e5;border:1px solid #f0d98d;padding:14px;border-radius:8px;color:#67511a;margin-top:16px}
-@media(max-width:600px){.toolbar{grid-template-columns:1fr}header h2{font-size:17px}.card{min-height:100px}}
+.hidden{display:none}
+.small{color:#607268;font-size:13px}
+#message{margin:12px 0;color:#087943}
+
+.summary-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:18px;align-items:stretch}
+.summary-box,.total-box{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 9px #0001}
+.summary-box h3{margin:0 0 10px;color:#075b35}
+.summary-row{width:100%;display:flex;justify-content:space-between;align-items:center;background:#f4f8f5;color:#24352b;margin:6px 0;padding:12px;border:1px solid #e1e8e2;text-align:left}
+.summary-row:hover{background:#e5f2e9}.summary-row b{color:#075b35}
+.total-box{display:flex;flex-direction:column;justify-content:center;gap:12px;border:2px solid #16834c}
+.total-box span{font-size:13px;color:#607268;font-weight:bold}.total-box strong{font-size:clamp(22px,4vw,34px);color:#087943}.total-box small{color:#607268}
+@media(max-width:600px){.summary-grid{grid-template-columns:1fr}}
+
+@media(max-width:600px){.toolbar{grid-template-columns:1fr}header h2{font-size:17px}}
 </style>
 </head>
 <body>
+
 <header>
   <h2>VAI VAI TRADERS</h2>
   <button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button>
@@ -49,65 +59,83 @@ th{background:#e8f1eb}
   <p id="loginMessage"></p>
 </div>
 
-<!-- Landing page -->
 <div id="dashboard" class="container hidden">
   <h2 id="welcome">Welcome</h2>
   <p id="roleText" class="small"></p>
-  <div class="cards">
-    <div class="card" onclick="openGroup('Choco Choco')"><svg class="folder-icon" viewBox="0 0 48 40" aria-hidden="true"><path fill="#16834a" d="M3 8a4 4 0 0 1 4-4h12l5 5h17a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/></svg><h3>Choco Choco</h3></div>
-    <div class="card" onclick="openGroup('Dal')"><svg class="folder-icon" viewBox="0 0 48 40" aria-hidden="true"><path fill="#16834a" d="M3 8a4 4 0 0 1 4-4h12l5 5h17a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/></svg><h3>Dal</h3></div>
-    <div class="card" onclick="openGroup('Lacchi')"><svg class="folder-icon" viewBox="0 0 48 40" aria-hidden="true"><path fill="#16834a" d="M3 8a4 4 0 0 1 4-4h12l5 5h17a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/></svg><h3>Lacchi</h3></div>
-    <div class="card" onclick="comingSoon('SR')"><svg class="folder-icon" viewBox="0 0 48 40" aria-hidden="true"><path fill="#16834a" d="M3 8a4 4 0 0 1 4-4h12l5 5h17a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/></svg><h3>SR</h3></div>
-    <div class="card" onclick="comingSoon('DSR')"><svg class="folder-icon" viewBox="0 0 48 40" aria-hidden="true"><path fill="#16834a" d="M3 8a4 4 0 0 1 4-4h12l5 5h17a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/></svg><h3>DSR</h3></div>
-    <div id="cashCard" class="card hidden" onclick="comingSoon('Cash')"><svg class="folder-icon" viewBox="0 0 48 40" aria-hidden="true"><path fill="#16834a" d="M3 8a4 4 0 0 1 4-4h12l5 5h17a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/></svg><h3>Cash</h3></div>
-  </div>
+  <h3>Select a Folder</h3>
+  <div id="landingCards" class="cards"></div>
+</div>
+<div id="simplePage" class="container hidden">
+  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
+  <h2 id="simpleTitle"></h2><p id="simpleDescription" class="small"></p>
+  <div class="panel" id="simpleContent"></div>
 </div>
 
-<!-- Group submenu -->
-<div id="groupPage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboard')">← Back</button>
-  <h2 id="groupTitle">Group</h2>
-  <p class="small">Choose a section.</p>
-  <div class="cards">
-    <div class="card" onclick="openGroupSection('Stock')"><h3>Stock</h3></div>
-    <div class="card" onclick="openGroupSection('Damage')"><h3>Damage</h3></div>
-    <div class="card" onclick="openGroupSection('Daily Sales')"><h3>Daily Sales</h3></div>
-    <div class="card" onclick="openGroupSection('Monthly Sales')"><h3>Monthly Sales</h3></div>
+<div id="groupStockPage" class="container hidden">
+  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
+  <h2 id="stockGroupTitle">Group - STOCK</h2>
+  <div class="summary-grid">
+    <div class="summary-box">
+      <h3>STOCK SUMMARY</h3>
+      <button class="summary-row" onclick="showMovementDetails('floor')"><span>Floor Stock</span><b id="floorAmount">à§³0.00</b></button>
+      <button class="summary-row" onclick="showMovementDetails('damage')"><span>Damage</span><b id="damageAmount">à§³0.00</b></button>
+      <button class="summary-row" onclick="showMovementDetails('undelivered')"><span>Undelivered</span><b id="undeliveredAmount">à§³0.00</b></button>
+      <button class="summary-row" onclick="showMovementDetails('sr_due')"><span>SR Due</span><b id="srDueAmount">à§³0.00</b></button>
+      <button class="summary-row" onclick="showMovementDetails('delivery')"><span>Today's Delivery</span><b id="deliveryAmount">à§³0.00</b></button>
+    </div>
+    <div class="total-box"><span>TOTAL STOCK AMOUNT</span><strong id="totalStockAmount">à§³0.00</strong><small>Current floor stock value</small></div>
   </div>
+  <div class="panel">
+    <h3>PRODUCT LIST</h3>
+    <div class="table-wrap"><table><thead><tr><th>Product</th><th>Stock</th><th>Unit</th><th>Rate</th><th>Amount</th></tr></thead><tbody id="groupStockRows"></tbody></table></div>
+  </div>
+  <div class="panel hidden" id="movementDetailsPanel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="movementDetailsTitle">Details</h3><button class="secondary" onclick="document.getElementById('movementDetailsPanel').classList.add('hidden')">Close</button></div>
+    <div class="table-wrap"><table><thead><tr id="movementDetailsHead"></tr></thead><tbody id="movementDetailsRows"></tbody></table></div>
+    <p class="small" id="movementDetailsNote"></p>
+  </div>
+  <p class="small" id="stockPageMessage"></p>
 </div>
 
-<!-- Stock page -->
-<div id="stockPage" class="container hidden">
-  <button class="secondary" onclick="showPage('groupPage')">← Back to Group</button>
-  <h2 id="stockTitle">Stock</h2>
+<div id="productsPage" class="container hidden">
+  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
+  <h2>Product & Stock Management</h2>
+  <p class="small">View products, stock and selling rates.</p>
+
+  <div id="addProductPanel" class="panel hidden">
+    <h3>Add New Product</h3>
+    <label>Product Name</label>
+    <input id="newProductName" placeholder="Product name">
+    <label>Product Group</label>
+    <select id="newProductGroup"></select>
+    <label>Stock</label>
+    <input id="newProductStock" type="number" step="0.01" value="0">
+    <label>Rate</label>
+    <input id="newProductRate" type="number" step="0.01" value="0">
+    <label>Unit</label>
+    <input id="newProductUnit" value="pcs">
+    <button onclick="addProduct()">Save Product</button>
+  </div>
+
   <div class="panel">
     <div class="toolbar">
       <input id="searchBox" placeholder="Search product..." oninput="renderProducts()">
-      <select id="groupFilter" onchange="renderProducts()"><option value="all">All Products</option></select>
+      <select id="groupFilter" onchange="renderProducts()">
+        <option value="all">All Groups</option>
+      </select>
     </div>
     <div id="productMessage"></div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Product</th><th>Stock</th><th>Unit</th><th>Rate</th><th id="actionHeading" class="hidden">Action</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Product</th><th>Group</th><th>Stock</th><th>Rate</th><th id="actionHeading" class="hidden">Action</th>
+          </tr>
+        </thead>
         <tbody id="productRows"></tbody>
       </table>
     </div>
   </div>
-  <div id="addProductPanel" class="panel hidden">
-    <h3>Add New Product</h3>
-    <label>Product Name</label><input id="newProductName" placeholder="Product name">
-    <label>Stock</label><input id="newProductStock" type="number" step="0.01" value="0">
-    <label>Rate</label><input id="newProductRate" type="number" step="0.01" value="0">
-    <label>Unit</label><input id="newProductUnit" value="pcs">
-    <button onclick="addProduct()">Save Product</button>
-  </div>
-</div>
-
-<!-- Placeholder for next modules -->
-<div id="modulePage" class="container hidden">
-  <button class="secondary" onclick="showPage('groupPage')">← Back to Group</button>
-  <h2 id="moduleTitle"></h2>
-  <div class="notice">This section's data-entry and report functions will be connected in the next development step. No existing product data has been changed.</div>
 </div>
 
 <script>
@@ -119,112 +147,273 @@ let currentUser = null;
 let currentRole = null;
 let products = [];
 let groups = [];
-let selectedGroup = null;
 
-function pageIds(){return ["loginPage","dashboard","groupPage","stockPage","modulePage"];}
 function showPage(page){
-  pageIds().forEach(id=>document.getElementById(id).classList.add("hidden"));
-  document.getElementById(page).classList.remove("hidden");
+  ["dashboard","productsPage","simplePage","groupStockPage"].forEach(id => document.getElementById(id).classList.add("hidden"));
+  if(page === "dashboardHome") document.getElementById("dashboard").classList.remove("hidden");
+  if(page === "productsPage") document.getElementById("productsPage").classList.remove("hidden");
+  if(page === "simplePage") document.getElementById("simplePage").classList.remove("hidden");
+  if(page === "groupStockPage") document.getElementById("groupStockPage").classList.remove("hidden");
 }
-async function login(){
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  const msg=document.getElementById("loginMessage");
-  msg.textContent="Logging in...";
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-  if(error){msg.textContent=error.message;return;}
-  currentUser=data.user;
-  const {data:profile,error:profileError}=await db.from("profiles").select("full_name,role").eq("id",currentUser.id).single();
-  if(profileError||!profile||!["owner","sr"].includes(profile.role)){
-    await db.auth.signOut();msg.textContent="Account profile not found or access denied.";return;
+function openSimplePage(title, description, content){
+  document.getElementById("simpleTitle").textContent=title;
+  document.getElementById("simpleDescription").textContent=description;
+  document.getElementById("simpleContent").innerHTML=content;
+  showPage("simplePage");
+}
+function renderLanding(){
+  const area=document.getElementById("landingCards"); area.innerHTML="";
+  const order={"choco choco":0,"chocochoco":0,"dal":1,"lacchi":2,"lacci":2};
+  const orderedGroups=[...groups].sort((a,b)=>{
+    const an=(a.name||a.group_name||"").trim().toLowerCase();
+    const bn=(b.name||b.group_name||"").trim().toLowerCase();
+    return (order[an]??99)-(order[bn]??99);
+  });
+  orderedGroups.forEach(g=>{
+    const rawName=g.name||g.group_name||("Group "+g.id);
+    const key=rawName.trim().toLowerCase();
+    const name=key==="chocochoco"?"Choco Choco":(key==="lacci"?"Lacchi":rawName);
+    const card=document.createElement("div"); card.className="card";
+    card.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>'+escapeHTML(name)+'</h3><p class="small">Open group products and stock</p>';
+    card.onclick=()=>openGroup(g.id,name); area.appendChild(card);
+  });
+  const sr=document.createElement("div"); sr.className="card";
+  sr.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>SR</h3><p class="small">SR information and reports</p>';
+  sr.onclick=()=>openSimplePage("SR","SR folder","<p>SR information and reports will appear here.</p>"); area.appendChild(sr);
+  const dsr=document.createElement("div"); dsr.className="card";
+  dsr.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>DSR</h3><p class="small">DSR information and reports</p>';
+  dsr.onclick=()=>openSimplePage("DSR","DSR folder","<p>DSR information and reports will appear here.</p>"); area.appendChild(dsr);
+  if(currentRole==="owner"){
+    const cash=document.createElement("div"); cash.className="card";
+    cash.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>Cash</h3><p class="small">Private cash records</p>';
+    cash.onclick=()=>openSimplePage("Cash","Owner-only cash folder",'<h3>Cash Management</h3><p>Record transaction date, description, deposit and expense.</p><ul><li>Total deposits</li><li>Total expenses</li><li>Cash in hand</li><li>Due collection</li><li>Outstanding dues</li><li>Daily and monthly reports</li></ul><p class="small">Transaction entry and saved history are not connected yet; they will be developed next.</p>');
+    area.appendChild(cash);
   }
-  currentRole=profile.role;
+}
+let activeGroupId=null, activeGroupName="";
+let movementRows=[];
+function money(n){return "à§³"+Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function openGroup(groupId,groupName){
+  activeGroupId=groupId; activeGroupName=groupName;
+  document.getElementById("stockGroupTitle").textContent=groupName+" - STOCK";
+  document.getElementById("movementDetailsPanel").classList.add("hidden");
+  showPage("groupStockPage"); loadGroupStock();
+}
+async function loadGroupStock(){
+  const msg=document.getElementById("stockPageMessage"); msg.textContent="Loading stock...";
+  const {data:items,error}=await db.from("products").select("*").eq("group_id",activeGroupId).order("product_name");
+  if(error){msg.textContent="Could not load products: "+error.message;return;}
+  products=items||[];
+  const active=products.filter(p=>p.is_active!==false);
+  const floorValue=active.reduce((sum,p)=>sum+Number(p.stock||0)*Number(p.rate||0),0);
+  document.getElementById("floorAmount").textContent=money(floorValue);
+  document.getElementById("totalStockAmount").textContent=money(floorValue);
+  const tbody=document.getElementById("groupStockRows"); tbody.innerHTML="";
+  active.forEach(p=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${escapeHTML(p.product_name)}</td><td>${Number(p.stock||0).toLocaleString("en-BD")}</td><td>${escapeHTML(p.unit||"pcs")}</td><td>${money(p.rate)}</td><td>${money(Number(p.stock||0)*Number(p.rate||0))}</td>`;tbody.appendChild(tr);});
+  if(!active.length)tbody.innerHTML='<tr><td colspan="5">No products found in this group.</td></tr>';
+  const {data:movements,error:movementError}=await db.from("stock_movements").select("*, products(product_name,unit)").eq("group_id",activeGroupId).order("movement_date",{ascending:false});
+  movementRows=movementError?[]:(movements||[]);
+  const sumType=(type,onlyToday=false)=>movementRows.filter(r=>r.movement_type===type&&(!onlyToday||r.movement_date===new Date().toLocaleDateString("en-CA"))).reduce((sum,r)=>sum+Number(r.quantity||0)*Number(r.rate||0),0);
+  document.getElementById("damageAmount").textContent=money(sumType("damage"));
+  document.getElementById("undeliveredAmount").textContent=money(sumType("undelivered"));
+  document.getElementById("srDueAmount").textContent=money(sumType("sr_due"));
+  document.getElementById("deliveryAmount").textContent=money(sumType("delivery",true));
+  msg.textContent=movementError?"Product stock is ready. Damage, delivery, undelivered and SR Due details will appear after the stock_movements table is created and entries are added.":"Stock details loaded.";
+}
+function showMovementDetails(type){
+  const titles={floor:"FLOOR STOCK DETAILS",damage:"DAMAGE DETAILS",undelivered:"UNDELIVERED DETAILS",sr_due:"SR DUE DETAILS",delivery:"TODAY'S DELIVERY DETAILS"};
+  document.getElementById("movementDetailsTitle").textContent=titles[type];
+  const head=document.getElementById("movementDetailsHead"),body=document.getElementById("movementDetailsRows");head.innerHTML="";body.innerHTML="";
+  if(type==="floor"){
+    head.innerHTML="<th>Product</th><th>Quantity</th><th>Unit</th><th>Rate</th><th>Amount</th>";
+    products.filter(p=>String(p.group_id)===String(activeGroupId)&&p.is_active!==false).forEach(p=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${escapeHTML(p.product_name)}</td><td>${Number(p.stock||0)}</td><td>${escapeHTML(p.unit||"pcs")}</td><td>${money(p.rate)}</td><td>${money(Number(p.stock||0)*Number(p.rate||0))}</td>`;body.appendChild(tr);});
+  }else{
+    head.innerHTML="<th>Date</th><th>Product</th><th>Quantity</th><th>Unit</th><th>Amount</th><th>Notes</th>";
+    const today=new Date().toLocaleDateString("en-CA");
+    const rows=movementRows.filter(r=>r.movement_type===type&&(type!=="delivery"||r.movement_date===today));
+    rows.forEach(r=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${escapeHTML(r.movement_date||"")}</td><td>${escapeHTML(r.products?.product_name||"Product")}</td><td>${Number(r.quantity||0)}</td><td>${escapeHTML(r.products?.unit||"pcs")}</td><td>${money(Number(r.quantity||0)*Number(r.rate||0))}</td><td>${escapeHTML(r.notes||"")}</td>`;body.appendChild(tr);});
+    if(!rows.length)body.innerHTML='<tr><td colspan="6">No records found.</td></tr>';
+  }
+  document.getElementById("movementDetailsNote").textContent=type==="floor"?"Current product stock from the Products table.":"These details come from saved stock movement records.";
+  document.getElementById("movementDetailsPanel").classList.remove("hidden");
+  document.getElementById("movementDetailsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function login(){
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const msg = document.getElementById("loginMessage");
+  msg.textContent = "Logging in...";
+
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+  if(error){msg.textContent = error.message;return;}
+
+  currentUser = data.user;
+  const {data:profile,error:profileError} = await db
+    .from("profiles").select("full_name,role").eq("id",currentUser.id).single();
+
+  if(profileError || !profile || !["owner","sr"].includes(profile.role)){
+    await db.auth.signOut();
+    msg.textContent = "Account profile not found or access denied.";
+    return;
+  }
+
+  currentRole = profile.role;
   document.getElementById("loginPage").classList.add("hidden");
   document.getElementById("logoutBtn").classList.remove("hidden");
-  document.getElementById("welcome").textContent="Welcome "+profile.full_name;
-  document.getElementById("roleText").textContent="Account Type: "+currentRole.toUpperCase();
-  if(currentRole==="owner") document.getElementById("cashCard").classList.remove("hidden");
-  showPage("dashboard");
-}
-async function logout(){await db.auth.signOut();location.reload();}
-
-async function openGroup(name){
-  selectedGroup=name;
-  document.getElementById("groupTitle").textContent=name;
-  showPage("groupPage");
-}
-function openGroupSection(section){
-  if(section==="Stock"){openStock();return;}
-  document.getElementById("moduleTitle").textContent=selectedGroup+" - "+section;
-  showPage("modulePage");
-}
-async function openStock(){
-  document.getElementById("stockTitle").textContent=selectedGroup+" - Stock";
-  showPage("stockPage");
-  await loadProducts();
-}
-async function loadProducts(){
-  const msg=document.getElementById("productMessage");
-  msg.textContent="Loading products...";
-  const {data:groupData,error:groupError}=await db.from("product_groups").select("*");
-  if(groupError){msg.textContent="Could not load groups: "+groupError.message;return;}
-  groups=groupData||[];
-  const group=groups.find(g=>(g.name||g.group_name||"").toLowerCase()===selectedGroup.toLowerCase());
-  if(!group){msg.textContent="Group not found in product_groups.";return;}
-  const {data,error}=await db.from("products").select("*").eq("group_id",group.id).order("product_name");
-  if(error){msg.textContent="Could not load products: "+error.message;return;}
-  products=data||[];
-  const filter=document.getElementById("groupFilter");
-  filter.innerHTML='<option value="all">All Products</option>';
-  products.forEach(p=>filter.innerHTML+=`<option value="${p.id}">${escapeHTML(p.product_name)}</option>`);
+  document.getElementById("welcome").textContent = "Welcome " + profile.full_name;
+  document.getElementById("roleText").textContent = "Account Type: " + currentRole.toUpperCase();
   document.getElementById("addProductPanel").classList.toggle("hidden",currentRole!=="owner");
   document.getElementById("actionHeading").classList.toggle("hidden",currentRole!=="owner");
-  msg.textContent="Products in "+selectedGroup+": "+products.length;
+  const {data:groupData,error:groupError}=await db.from("product_groups").select("*").order("id");
+  if(groupError){msg.textContent="Could not load groups: "+groupError.message;await db.auth.signOut();return;}
+  groups=groupData||[]; renderLanding(); showPage("dashboardHome");
+}
+
+async function logout(){
+  await db.auth.signOut();
+  location.reload();
+}
+
+function openProducts(){
+  document.getElementById("productsPage").querySelector("h2").textContent="Product & Stock Management";
+  document.getElementById("groupFilter").classList.remove("hidden");
+  document.getElementById("groupFilter").value="all";
+  showPage("productsPage"); loadProducts();
+}
+
+async function loadProducts(){
+  const msg = document.getElementById("productMessage");
+  msg.textContent = "Loading products...";
+
+  const [productResult,groupResult] = await Promise.all([
+    db.from("products").select("*").order("product_name"),
+    db.from("product_groups").select("*").order("id")
+  ]);
+
+  if(productResult.error){msg.textContent = "Error: " + productResult.error.message;return;}
+  if(groupResult.error){msg.textContent = "Error: " + groupResult.error.message;return;}
+
+  products = productResult.data || [];
+  groups = groupResult.data || [];
+
+  const groupFilter = document.getElementById("groupFilter");
+  groupFilter.innerHTML = '<option value="all">All Groups</option>';
+  const newGroup = document.getElementById("newProductGroup");
+  newGroup.innerHTML = "";
+
+  groups.forEach(g=>{
+    const name = g.name || g.group_name || ("Group " + g.id);
+    groupFilter.innerHTML += `<option value="${g.id}">${escapeHTML(name)}</option>`;
+    newGroup.innerHTML += `<option value="${g.id}">${escapeHTML(name)}</option>`;
+  });
+
+  msg.textContent = "Total Products: " + products.length;
   renderProducts();
 }
+
 function renderProducts(){
-  const search=document.getElementById("searchBox").value.toLowerCase();
-  const selected=document.getElementById("groupFilter").value;
-  const tbody=document.getElementById("productRows");tbody.innerHTML="";
-  const rows=products.filter(p=>(p.product_name||"").toLowerCase().includes(search)&&(selected==="all"||String(p.id)===selected));
-  rows.forEach(p=>{
-    const tr=document.createElement("tr");
-    if(currentRole==="owner"){
-      tr.innerHTML=`<td>${escapeHTML(p.product_name)}</td>
-      <td><input id="stock-${p.id}" type="number" step="0.01" min="0" value="${p.stock??0}" style="width:100px"></td>
-      <td>${escapeHTML(p.unit||"pcs")}</td>
-      <td><input id="rate-${p.id}" type="number" step="0.01" min="0" value="${p.rate??0}" style="width:100px"></td>
-      <td><button onclick="updateProduct(${p.id})">Save</button></td>`;
+  const search = document.getElementById("searchBox").value.toLowerCase();
+  const selectedGroup = document.getElementById("groupFilter").value;
+  const tbody = document.getElementById("productRows");
+  tbody.innerHTML = "";
+
+  const filtered = products.filter(p=>{
+    const matchesName = (p.product_name || "").toLowerCase().includes(search);
+    const matchesGroup = selectedGroup === "all" || String(p.group_id) === selectedGroup;
+    return matchesName && matchesGroup;
+  });
+
+  filtered.forEach(p=>{
+    const group = groups.find(g=>String(g.id) === String(p.group_id));
+    const groupName = group ? (group.name || group.group_name || "Group") : "Unknown";
+    const tr = document.createElement("tr");
+
+    if(currentRole === "owner"){
+      tr.innerHTML = `
+        <td>${escapeHTML(p.product_name)}</td>
+        <td>${escapeHTML(groupName)}</td>
+        <td><input id="stock-${p.id}" type="number" step="0.01" value="${p.stock ?? 0}" style="width:90px"></td>
+        <td><input id="rate-${p.id}" type="number" step="0.01" value="${p.rate ?? 0}" style="width:90px"></td>
+        <td><button onclick="updateProduct(${p.id})">Save</button></td>`;
     }else{
-      tr.innerHTML=`<td>${escapeHTML(p.product_name)}</td><td>${p.stock??0}</td><td>${escapeHTML(p.unit||"pcs")}</td><td>${p.rate??0}</td>`;
+      tr.innerHTML = `
+        <td>${escapeHTML(p.product_name)}</td>
+        <td>${escapeHTML(groupName)}</td>
+        <td>${p.stock ?? 0}</td>
+        <td>${p.rate ?? 0}</td>`;
     }
     tbody.appendChild(tr);
   });
-  if(!rows.length)tbody.innerHTML='<tr><td colspan="5">No products found.</td></tr>';
+
+  if(filtered.length === 0){
+    tbody.innerHTML = '<tr><td colspan="5">No products found.</td></tr>';
+  }
 }
+
 async function updateProduct(id){
-  const stock=Number(document.getElementById("stock-"+id).value);
-  const rate=Number(document.getElementById("rate-"+id).value);
-  if(!Number.isFinite(stock)||!Number.isFinite(rate)||stock<0||rate<0){alert("Enter valid stock and rate.");return;}
-  const {error}=await db.from("products").update({stock,rate}).eq("id",id);
-  if(error){alert("Update failed: "+error.message);return;}
-  alert("Stock and rate updated.");await loadProducts();
+  const stock = Number(document.getElementById("stock-"+id).value);
+  const rate = Number(document.getElementById("rate-"+id).value);
+  if(!Number.isFinite(stock) || !Number.isFinite(rate) || stock < 0 || rate < 0){
+    alert("Enter valid stock and rate.");
+    return;
+  }
+
+  const {error} = await db.from("products").update({stock,rate}).eq("id",id);
+  if(error){alert("Update failed: " + error.message);return;}
+  alert("Product updated successfully.");
+  loadProducts();
 }
+
 async function addProduct(){
-  const product_name=document.getElementById("newProductName").value.trim();
-  const stock=Number(document.getElementById("newProductStock").value);
-  const rate=Number(document.getElementById("newProductRate").value);
-  const unit=document.getElementById("newProductUnit").value.trim()||"pcs";
-  const group=groups.find(g=>(g.name||g.group_name||"").toLowerCase()===selectedGroup.toLowerCase());
+  const product_name = document.getElementById("newProductName").value.trim();
+  const group_id = Number(document.getElementById("newProductGroup").value);
+  const stock = Number(document.getElementById("newProductStock").value);
+  const rate = Number(document.getElementById("newProductRate").value);
+  const unit = document.getElementById("newProductUnit").value.trim() || "pcs";
+
   if(!product_name){alert("Enter product name.");return;}
-  if(!Number.isFinite(stock)||!Number.isFinite(rate)||stock<0||rate<0){alert("Enter valid stock and rate.");return;}
-  const {error}=await db.from("products").insert({product_name,group_id:group.id,stock,rate,unit,is_active:true});
-  if(error){alert("Could not add product: "+error.message);return;}
-  document.getElementById("newProductName").value="";
-  alert("Product added.");await loadProducts();
+  if(!Number.isFinite(stock) || !Number.isFinite(rate) || stock < 0 || rate < 0){
+    alert("Enter valid stock and rate.");return;
+  }
+
+  const {error} = await db.from("products").insert({
+    product_name,group_id,stock,rate,unit,is_active:true
+  });
+
+  if(error){alert("Could not add product: " + error.message);return;}
+  alert("Product added successfully.");
+  document.getElementById("newProductName").value = "";
+  loadProducts();
 }
-function comingSoon(name){document.getElementById("moduleTitle").textContent=name;document.querySelector("#modulePage .notice").textContent="This section will be developed in the next step.";showPage("modulePage");}
-function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+function comingSoon(name){
+  alert(name + " page will be added in the next development step.");
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+db.auth.getSession().then(async ({data})=>{
+  if(data.session){
+    currentUser=data.session.user;
+    const {data:profile,error}=await db.from("profiles").select("full_name,role").eq("id",currentUser.id).single();
+    if(!error&&profile&&["owner","sr"].includes(profile.role)){
+      currentRole=profile.role;
+      document.getElementById("loginPage").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("welcome").textContent="Welcome "+profile.full_name;
+      document.getElementById("roleText").textContent="Account Type: "+currentRole.toUpperCase();
+      document.getElementById("addProductPanel").classList.toggle("hidden",currentRole!=="owner");
+      document.getElementById("actionHeading").classList.toggle("hidden",currentRole!=="owner");
+      const {data:groupData}=await db.from("product_groups").select("*").order("id");
+      groups=groupData||[];renderLanding();showPage("dashboardHome");
+    }
+  }
+});
 </script>
 </body>
 </html>
