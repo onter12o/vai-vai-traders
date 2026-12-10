@@ -19,7 +19,7 @@ input,select{padding:11px;border:1px solid #cbd5ce;border-radius:6px;width:100%;
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
 .card{background:white;padding:22px;border-radius:10px;box-shadow:0 2px 9px #0001;cursor:pointer}
 .card:hover{background:#e8f4ec}
-.card h3{margin:0;color:#087943}.card p{margin-bottom:0}
+.card h3{margin:0;color:#087943;display:flex;align-items:center;gap:10px}.card p{margin-bottom:0}.folder-icon{display:inline-block;position:relative;width:24px;height:17px;background:#e4b94f;border:1px solid #c79a2e;border-radius:3px;flex:0 0 24px;margin-top:4px}.folder-icon:before{content:"";position:absolute;left:1px;top:-5px;width:10px;height:5px;background:#e4b94f;border:1px solid #c79a2e;border-bottom:0;border-radius:3px 3px 0 0}
 .panel{background:white;padding:20px;border-radius:10px;margin-top:18px;box-shadow:0 2px 9px #0001}
 .toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 table{width:100%;border-collapse:collapse;margin-top:15px;background:white}
@@ -56,13 +56,13 @@ th{background:#e8f1eb}
   <div id="landingCards" class="cards"></div>
 </div>
 <div id="simplePage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
+  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Folders</button>
   <h2 id="simpleTitle"></h2><p id="simpleDescription" class="small"></p>
   <div class="panel" id="simpleContent"></div>
 </div>
 
 <div id="productsPage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
+  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Folders</button>
   <h2>Product & Stock Management</h2>
   <p class="small">View products, stock and selling rates.</p>
 
@@ -126,21 +126,29 @@ function openSimplePage(title, description, content){
 }
 function renderLanding(){
   const area=document.getElementById("landingCards"); area.innerHTML="";
-  groups.forEach(g=>{
-    const name=g.name||g.group_name||("Group "+g.id);
+  const order={"choco choco":0,"chocochoco":0,"dal":1,"lacchi":2,"lacci":2};
+  const orderedGroups=[...groups].sort((a,b)=>{
+    const an=(a.name||a.group_name||"").trim().toLowerCase();
+    const bn=(b.name||b.group_name||"").trim().toLowerCase();
+    return (order[an]??99)-(order[bn]??99);
+  });
+  orderedGroups.forEach(g=>{
+    const rawName=g.name||g.group_name||("Group "+g.id);
+    const key=rawName.trim().toLowerCase();
+    const name=key==="chocochoco"?"Choco Choco":(key==="lacci"?"Lacchi":rawName);
     const card=document.createElement("div"); card.className="card";
-    card.innerHTML='<h3>ðŸ“ '+escapeHTML(name)+'</h3><p class="small">Open group products and stock</p>';
+    card.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>'+escapeHTML(name)+'</h3><p class="small">Open group products and stock</p>';
     card.onclick=()=>openGroup(g.id,name); area.appendChild(card);
   });
   const sr=document.createElement("div"); sr.className="card";
-  sr.innerHTML='<h3>ðŸ“ SR</h3><p class="small">SR information and reports</p>';
+  sr.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>SR</h3><p class="small">SR information and reports</p>';
   sr.onclick=()=>openSimplePage("SR","SR folder","<p>SR information and reports will appear here.</p>"); area.appendChild(sr);
   const dsr=document.createElement("div"); dsr.className="card";
-  dsr.innerHTML='<h3>ðŸ“ DSR</h3><p class="small">DSR information and reports</p>';
+  dsr.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>DSR</h3><p class="small">DSR information and reports</p>';
   dsr.onclick=()=>openSimplePage("DSR","DSR folder","<p>DSR information and reports will appear here.</p>"); area.appendChild(dsr);
   if(currentRole==="owner"){
     const cash=document.createElement("div"); cash.className="card";
-    cash.innerHTML='<h3>ðŸ“ Cash</h3><p class="small">Private cash records</p>';
+    cash.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>Cash</h3><p class="small">Private cash records</p>';
     cash.onclick=()=>openSimplePage("Cash","Owner-only cash folder",'<h3>Cash Management</h3><p>Record transaction date, description, deposit and expense.</p><ul><li>Total deposits</li><li>Total expenses</li><li>Cash in hand</li><li>Due collection</li><li>Outstanding dues</li><li>Daily and monthly reports</li></ul><p class="small">Transaction entry and saved history are not connected yet; they will be developed next.</p>');
     area.appendChild(cash);
   }
