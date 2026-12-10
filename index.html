@@ -66,27 +66,27 @@ th{background:#e8f1eb}
   <div id="landingCards" class="cards"></div>
 </div>
 <div id="simplePage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
+  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Folders</button>
   <h2 id="simpleTitle"></h2><p id="simpleDescription" class="small"></p>
   <div class="panel" id="simpleContent"></div>
 </div>
 
 <div id="groupStockPage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
+  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Folders</button>
   <h2 id="stockGroupTitle">Group - STOCK</h2>
   <div class="summary-grid">
     <div class="summary-box">
       <h3>STOCK SUMMARY</h3>
-      <button class="summary-row" onclick="showMovementDetails('floor')"><span>Floor Stock</span><b id="floorAmount">à§³0.00</b></button>
-      <button class="summary-row" onclick="showMovementDetails('damage')"><span>Damage</span><b id="damageAmount">à§³0.00</b></button>
-      <button class="summary-row" onclick="showMovementDetails('undelivered')"><span>Undelivered</span><b id="undeliveredAmount">à§³0.00</b></button>
-      <button class="summary-row" onclick="showMovementDetails('sr_due')"><span>SR Due</span><b id="srDueAmount">à§³0.00</b></button>
-      <button class="summary-row" onclick="showMovementDetails('delivery')"><span>Today's Delivery</span><b id="deliveryAmount">à§³0.00</b></button>
+      <button class="summary-row" onclick="showMovementDetails('floor')"><span>Floor Stock</span><b id="floorAmount">0.00</b></button>
+      <button class="summary-row" onclick="showMovementDetails('damage')"><span>Damage</span><b id="damageAmount">0.00</b></button>
+      <button class="summary-row" onclick="showMovementDetails('undelivered')"><span>Undelivered</span><b id="undeliveredAmount">0.00</b></button>
+      <button class="summary-row" onclick="showMovementDetails('sr_due')"><span>SR Due</span><b id="srDueAmount">0.00</b></button>
+      <button class="summary-row" onclick="showMovementDetails('delivery')"><span>Today's Delivery</span><b id="deliveryAmount">0.00</b></button>
     </div>
-    <div class="total-box"><span>TOTAL STOCK AMOUNT</span><strong id="totalStockAmount">à§³0.00</strong><small>Current floor stock value</small></div>
+    <div class="total-box"><span>TOTAL STOCK AMOUNT</span><strong id="totalStockAmount">0.00</strong><small>Current floor stock value</small></div>
   </div>
   <div class="panel">
-    <h3>PRODUCT LIST</h3>
+    <h3>FLOOR STOCK</h3>
     <div class="table-wrap"><table><thead><tr><th>Product</th><th>Stock</th><th>Unit</th><th>Rate</th><th>Amount</th></tr></thead><tbody id="groupStockRows"></tbody></table></div>
   </div>
   <div class="panel hidden" id="movementDetailsPanel">
@@ -98,7 +98,7 @@ th{background:#e8f1eb}
 </div>
 
 <div id="productsPage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
+  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Folders</button>
   <h2>Product & Stock Management</h2>
   <p class="small">View products, stock and selling rates.</p>
 
@@ -192,7 +192,7 @@ function renderLanding(){
 }
 let activeGroupId=null, activeGroupName="";
 let movementRows=[];
-function money(n){return "à§³"+Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money(n){return Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function openGroup(groupId,groupName){
   activeGroupId=groupId; activeGroupName=groupName;
   document.getElementById("stockGroupTitle").textContent=groupName+" - STOCK";
