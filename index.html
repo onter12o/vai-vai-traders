@@ -7,105 +7,155 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#eef4f0;color:#173b2b}
-header{background:#075b35;color:white;text-align:center;padding:25px}
-main{max-width:600px;margin:35px auto;padding:15px}
-.card{background:white;padding:25px;border-radius:14px;margin:15px 0;box-shadow:0 3px 12px #0001}
-h2{color:#075b35}
-input{width:100%;padding:13px;margin:9px 0;border:1px solid #ccc;border-radius:7px}
-button{background:#087342;color:white;border:0;padding:13px 20px;border-radius:7px;cursor:pointer}
-.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.menu div{background:#e4f1e8;padding:20px;text-align:center;border-radius:9px}
-.small{color:#666;font-size:13px}
-#message{color:#b00020}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f5f2;color:#24352b}
+header{background:#075b35;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0;font-size:21px}
+button{border:0;border-radius:6px;padding:10px 15px;cursor:pointer;background:#087943;color:white;font-weight:bold}
+button.secondary{background:#52645a}
+button.danger{background:#b83232}
+input,select{padding:11px;border:1px solid #cbd5ce;border-radius:6px;width:100%;margin:5px 0 12px}
+.login{max-width:380px;margin:70px auto;background:white;padding:25px;border-radius:12px;box-shadow:0 4px 18px #0001}
+.container{max-width:1150px;margin:25px auto;padding:0 15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.card{background:white;padding:22px;border-radius:10px;box-shadow:0 2px 9px #0001;cursor:pointer}
+.card:hover{background:#e8f4ec}
+.card h3{margin:0;color:#087943}
+.panel{background:white;padding:20px;border-radius:10px;margin-top:18px;box-shadow:0 2px 9px #0001}
+.toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;margin-top:15px;background:white}
+th,td{padding:11px;border-bottom:1px solid #e1e8e2;text-align:left}
+th{background:#e8f1eb}
+.table-wrap{overflow-x:auto}
+.hidden{display:none}
+.small{color:#607268;font-size:13px}
+#message{margin:12px 0;color:#087943}
+@media(max-width:600px){.toolbar{grid-template-columns:1fr}header h2{font-size:17px}}
 </style>
 </head>
 <body>
+
 <header>
-<h1>VAI VAI TRADERS</h1>
-<p>PRAN Dealership Management System</p>
+  <h2>VAI VAI TRADERS</h2>
+  <button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button>
 </header>
-<main>
-<section class="card" id="loginBox">
-<h2>Account Login</h2>
-<p>Login with your registered email and password.</p>
-<input id="email" type="email" placeholder="Email Address">
-<input id="password" type="password" placeholder="Password">
-<button onclick="login()">Login</button>
-<p id="message"></p>
-<p class="small">Only authorized Owner and SR accounts can access this system.</p>
-</section>
-<section class="card" id="dashboard" style="display:none">
-<h2 id="welcome">Welcome</h2>
-<p id="roleText"></p>
-<div class="menu">
-<div>Main Dashboard</div>
-<div>Product & Stock</div>
-<div>Delivery</div>
-<div>Sales</div>
-<div>Return</div>
-<div>Damage</div>
-<div>Daily Report</div>
-<div>Monthly Report</div>
-<div id="privateMenu" style="display:none">Owner Private Folder</div>
-<div id="settingsMenu" style="display:none">User & Settings</div>
+
+<div id="loginPage" class="login">
+  <h2>Account Login</h2>
+  <label>Email</label>
+  <input id="email" type="email" placeholder="Enter email">
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Enter password">
+  <button style="width:100%" onclick="login()">Login</button>
+  <p id="loginMessage"></p>
 </div>
-<br>
-<button onclick="logout()">Logout</button>
-</section>
-</main>
+
+<div id="dashboard" class="container hidden">
+  <h2 id="welcome">Welcome</h2>
+  <p id="roleText" class="small"></p>
+  <div class="cards">
+    <div class="card" onclick="showPage('dashboardHome')"><h3>Main Dashboard</h3></div>
+    <div class="card" onclick="openProducts()"><h3>Product & Stock</h3></div>
+    <div class="card" onclick="comingSoon('Delivery')"><h3>Delivery</h3></div>
+    <div class="card" onclick="comingSoon('Sales')"><h3>Sales</h3></div>
+    <div class="card" onclick="comingSoon('Return')"><h3>Return</h3></div>
+    <div class="card" onclick="comingSoon('Damage')"><h3>Damage</h3></div>
+    <div class="card" onclick="comingSoon('Daily Report')"><h3>Daily Report</h3></div>
+    <div class="card" onclick="comingSoon('Monthly Report')"><h3>Monthly Report</h3></div>
+    <div id="privateCard" class="card hidden" onclick="comingSoon('Owner Private Folder')"><h3>Owner Private Folder</h3></div>
+    <div id="settingsCard" class="card hidden" onclick="comingSoon('User & Settings')"><h3>User & Settings</h3></div>
+  </div>
+</div>
+
+<div id="productsPage" class="container hidden">
+  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Dashboard</button>
+  <h2>Product & Stock Management</h2>
+  <p class="small">View products, stock and selling rates.</p>
+
+  <div id="addProductPanel" class="panel hidden">
+    <h3>Add New Product</h3>
+    <label>Product Name</label>
+    <input id="newProductName" placeholder="Product name">
+    <label>Product Group</label>
+    <select id="newProductGroup"></select>
+    <label>Stock</label>
+    <input id="newProductStock" type="number" step="0.01" value="0">
+    <label>Rate</label>
+    <input id="newProductRate" type="number" step="0.01" value="0">
+    <label>Unit</label>
+    <input id="newProductUnit" value="pcs">
+    <button onclick="addProduct()">Save Product</button>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar">
+      <input id="searchBox" placeholder="Search product..." oninput="renderProducts()">
+      <select id="groupFilter" onchange="renderProducts()">
+        <option value="all">All Groups</option>
+      </select>
+    </div>
+    <div id="productMessage"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th><th>Group</th><th>Stock</th><th>Rate</th><th id="actionHeading" class="hidden">Action</th>
+          </tr>
+        </thead>
+        <tbody id="productRows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <script>
 const SUPABASE_URL = "https://pygrqsqzwtoghdskecdl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_6rt995LFiqUSKdml1Fwnrg_FI3nI7Bd";
-
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-async function login(){
-  const email=document.getElementById("email").value.trim();
-  const password=document.getElementById("password").value;
-  const msg=document.getElementById("message");
+let currentUser = null;
+let currentRole = null;
+let products = [];
+let groups = [];
 
-  if(!email || !password){
-    msg.textContent="Enter your email and password.";
-    return;
-  }
-
-  msg.textContent="Please wait...";
-  const {data,error}=await db.auth.signInWithPassword({email,password});
-
-  if(error){
-    msg.textContent=error.message;
-    return;
-  }
-  await showDashboard(data.user);
+function showPage(page){
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("productsPage").classList.add("hidden");
+  if(page === "dashboardHome") document.getElementById("dashboard").classList.remove("hidden");
+  if(page === "productsPage") document.getElementById("productsPage").classList.remove("hidden");
 }
 
-async function showDashboard(user){
-  const {data:profile,error}=await db
-    .from("profiles")
-    .select("full_name,role")
-    .eq("id",user.id)
-    .single();
+async function login(){
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const msg = document.getElementById("loginMessage");
+  msg.textContent = "Logging in...";
 
-  if(error || !profile || !["owner","sr"].includes(profile.role)){
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+  if(error){msg.textContent = error.message;return;}
+
+  currentUser = data.user;
+  const {data:profile,error:profileError} = await db
+    .from("profiles").select("full_name,role").eq("id",currentUser.id).single();
+
+  if(profileError || !profile || !["owner","sr"].includes(profile.role)){
     await db.auth.signOut();
-    document.getElementById("message").textContent=
-      "Account profile not found or not authorized.";
-    document.getElementById("loginBox").style.display="block";
-    document.getElementById("dashboard").style.display="none";
+    msg.textContent = "Account profile not found or access denied.";
     return;
   }
 
-  document.getElementById("loginBox").style.display="none";
-  document.getElementById("dashboard").style.display="block";
-  document.getElementById("welcome").textContent="Welcome, "+profile.full_name;
-  document.getElementById("roleText").textContent=
-    "Account Type: "+profile.role.toUpperCase();
+  currentRole = profile.role;
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.remove("hidden");
+  document.getElementById("welcome").textContent = "Welcome " + profile.full_name;
+  document.getElementById("roleText").textContent = "Account Type: " + currentRole.toUpperCase();
 
-  document.getElementById("privateMenu").style.display=
-    profile.role==="owner"?"block":"none";
-  document.getElementById("settingsMenu").style.display=
-    profile.role==="owner"?"block":"none";
+  if(currentRole === "owner"){
+    document.getElementById("privateCard").classList.remove("hidden");
+    document.getElementById("settingsCard").classList.remove("hidden");
+    document.getElementById("addProductPanel").classList.remove("hidden");
+    document.getElementById("actionHeading").classList.remove("hidden");
+  }
 }
 
 async function logout(){
@@ -113,8 +163,130 @@ async function logout(){
   location.reload();
 }
 
+function openProducts(){
+  showPage("productsPage");
+  loadProducts();
+}
+
+async function loadProducts(){
+  const msg = document.getElementById("productMessage");
+  msg.textContent = "Loading products...";
+
+  const [productResult,groupResult] = await Promise.all([
+    db.from("products").select("*").order("product_name"),
+    db.from("product_groups").select("*").order("id")
+  ]);
+
+  if(productResult.error){msg.textContent = "Error: " + productResult.error.message;return;}
+  if(groupResult.error){msg.textContent = "Error: " + groupResult.error.message;return;}
+
+  products = productResult.data || [];
+  groups = groupResult.data || [];
+
+  const groupFilter = document.getElementById("groupFilter");
+  groupFilter.innerHTML = '<option value="all">All Groups</option>';
+  const newGroup = document.getElementById("newProductGroup");
+  newGroup.innerHTML = "";
+
+  groups.forEach(g=>{
+    const name = g.name || g.group_name || ("Group " + g.id);
+    groupFilter.innerHTML += `<option value="${g.id}">${escapeHTML(name)}</option>`;
+    newGroup.innerHTML += `<option value="${g.id}">${escapeHTML(name)}</option>`;
+  });
+
+  msg.textContent = "Total Products: " + products.length;
+  renderProducts();
+}
+
+function renderProducts(){
+  const search = document.getElementById("searchBox").value.toLowerCase();
+  const selectedGroup = document.getElementById("groupFilter").value;
+  const tbody = document.getElementById("productRows");
+  tbody.innerHTML = "";
+
+  const filtered = products.filter(p=>{
+    const matchesName = (p.product_name || "").toLowerCase().includes(search);
+    const matchesGroup = selectedGroup === "all" || String(p.group_id) === selectedGroup;
+    return matchesName && matchesGroup;
+  });
+
+  filtered.forEach(p=>{
+    const group = groups.find(g=>String(g.id) === String(p.group_id));
+    const groupName = group ? (group.name || group.group_name || "Group") : "Unknown";
+    const tr = document.createElement("tr");
+
+    if(currentRole === "owner"){
+      tr.innerHTML = `
+        <td>${escapeHTML(p.product_name)}</td>
+        <td>${escapeHTML(groupName)}</td>
+        <td><input id="stock-${p.id}" type="number" step="0.01" value="${p.stock ?? 0}" style="width:90px"></td>
+        <td><input id="rate-${p.id}" type="number" step="0.01" value="${p.rate ?? 0}" style="width:90px"></td>
+        <td><button onclick="updateProduct(${p.id})">Save</button></td>`;
+    }else{
+      tr.innerHTML = `
+        <td>${escapeHTML(p.product_name)}</td>
+        <td>${escapeHTML(groupName)}</td>
+        <td>${p.stock ?? 0}</td>
+        <td>${p.rate ?? 0}</td>`;
+    }
+    tbody.appendChild(tr);
+  });
+
+  if(filtered.length === 0){
+    tbody.innerHTML = '<tr><td colspan="5">No products found.</td></tr>';
+  }
+}
+
+async function updateProduct(id){
+  const stock = Number(document.getElementById("stock-"+id).value);
+  const rate = Number(document.getElementById("rate-"+id).value);
+  if(!Number.isFinite(stock) || !Number.isFinite(rate) || stock < 0 || rate < 0){
+    alert("Enter valid stock and rate.");
+    return;
+  }
+
+  const {error} = await db.from("products").update({stock,rate}).eq("id",id);
+  if(error){alert("Update failed: " + error.message);return;}
+  alert("Product updated successfully.");
+  loadProducts();
+}
+
+async function addProduct(){
+  const product_name = document.getElementById("newProductName").value.trim();
+  const group_id = Number(document.getElementById("newProductGroup").value);
+  const stock = Number(document.getElementById("newProductStock").value);
+  const rate = Number(document.getElementById("newProductRate").value);
+  const unit = document.getElementById("newProductUnit").value.trim() || "pcs";
+
+  if(!product_name){alert("Enter product name.");return;}
+  if(!Number.isFinite(stock) || !Number.isFinite(rate) || stock < 0 || rate < 0){
+    alert("Enter valid stock and rate.");return;
+  }
+
+  const {error} = await db.from("products").insert({
+    product_name,group_id,stock,rate,unit,is_active:true
+  });
+
+  if(error){alert("Could not add product: " + error.message);return;}
+  alert("Product added successfully.");
+  document.getElementById("newProductName").value = "";
+  loadProducts();
+}
+
+function comingSoon(name){
+  alert(name + " page will be added in the next development step.");
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
 db.auth.getSession().then(({data})=>{
-  if(data.session) showDashboard(data.session.user);
+  if(data.session){
+    db.auth.signOut();
+  }
 });
 </script>
 </body>
