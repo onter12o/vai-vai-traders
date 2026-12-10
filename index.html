@@ -19,7 +19,7 @@ input,select{padding:11px;border:1px solid #cbd5ce;border-radius:6px;width:100%;
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
 .card{background:white;padding:22px;border-radius:10px;box-shadow:0 2px 9px #0001;cursor:pointer}
 .card:hover{background:#e8f4ec}
-.card h3{margin:0;color:#087943}
+.card h3{margin:0;color:#087943}.card p{margin-bottom:0}
 .panel{background:white;padding:20px;border-radius:10px;margin-top:18px;box-shadow:0 2px 9px #0001}
 .toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 table{width:100%;border-collapse:collapse;margin-top:15px;background:white}
@@ -52,22 +52,17 @@ th{background:#e8f1eb}
 <div id="dashboard" class="container hidden">
   <h2 id="welcome">Welcome</h2>
   <p id="roleText" class="small"></p>
-  <div class="cards">
-    <div class="card" onclick="showPage('dashboardHome')"><h3>Main Dashboard</h3></div>
-    <div class="card" onclick="openProducts()"><h3>Product & Stock</h3></div>
-    <div class="card" onclick="comingSoon('Delivery')"><h3>Delivery</h3></div>
-    <div class="card" onclick="comingSoon('Sales')"><h3>Sales</h3></div>
-    <div class="card" onclick="comingSoon('Return')"><h3>Return</h3></div>
-    <div class="card" onclick="comingSoon('Damage')"><h3>Damage</h3></div>
-    <div class="card" onclick="comingSoon('Daily Report')"><h3>Daily Report</h3></div>
-    <div class="card" onclick="comingSoon('Monthly Report')"><h3>Monthly Report</h3></div>
-    <div id="privateCard" class="card hidden" onclick="comingSoon('Owner Private Folder')"><h3>Owner Private Folder</h3></div>
-    <div id="settingsCard" class="card hidden" onclick="comingSoon('User & Settings')"><h3>User & Settings</h3></div>
-  </div>
+  <h3>Select a Folder</h3>
+  <div id="landingCards" class="cards"></div>
+</div>
+<div id="simplePage" class="container hidden">
+  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
+  <h2 id="simpleTitle"></h2><p id="simpleDescription" class="small"></p>
+  <div class="panel" id="simpleContent"></div>
 </div>
 
 <div id="productsPage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Dashboard</button>
+  <button class="secondary" onclick="showPage('dashboardHome')">â† Back to Folders</button>
   <h2>Product & Stock Management</h2>
   <p class="small">View products, stock and selling rates.</p>
 
@@ -118,10 +113,44 @@ let products = [];
 let groups = [];
 
 function showPage(page){
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("productsPage").classList.add("hidden");
+  ["dashboard","productsPage","simplePage"].forEach(id => document.getElementById(id).classList.add("hidden"));
   if(page === "dashboardHome") document.getElementById("dashboard").classList.remove("hidden");
   if(page === "productsPage") document.getElementById("productsPage").classList.remove("hidden");
+  if(page === "simplePage") document.getElementById("simplePage").classList.remove("hidden");
+}
+function openSimplePage(title, description, content){
+  document.getElementById("simpleTitle").textContent=title;
+  document.getElementById("simpleDescription").textContent=description;
+  document.getElementById("simpleContent").innerHTML=content;
+  showPage("simplePage");
+}
+function renderLanding(){
+  const area=document.getElementById("landingCards"); area.innerHTML="";
+  groups.forEach(g=>{
+    const name=g.name||g.group_name||("Group "+g.id);
+    const card=document.createElement("div"); card.className="card";
+    card.innerHTML='<h3>ðŸ“ '+escapeHTML(name)+'</h3><p class="small">Open group products and stock</p>';
+    card.onclick=()=>openGroup(g.id,name); area.appendChild(card);
+  });
+  const sr=document.createElement("div"); sr.className="card";
+  sr.innerHTML='<h3>ðŸ“ SR</h3><p class="small">SR information and reports</p>';
+  sr.onclick=()=>openSimplePage("SR","SR folder","<p>SR information and reports will appear here.</p>"); area.appendChild(sr);
+  const dsr=document.createElement("div"); dsr.className="card";
+  dsr.innerHTML='<h3>ðŸ“ DSR</h3><p class="small">DSR information and reports</p>';
+  dsr.onclick=()=>openSimplePage("DSR","DSR folder","<p>DSR information and reports will appear here.</p>"); area.appendChild(dsr);
+  if(currentRole==="owner"){
+    const cash=document.createElement("div"); cash.className="card";
+    cash.innerHTML='<h3>ðŸ“ Cash</h3><p class="small">Private cash records</p>';
+    cash.onclick=()=>openSimplePage("Cash","Owner-only cash folder",'<h3>Cash Management</h3><p>Record transaction date, description, deposit and expense.</p><ul><li>Total deposits</li><li>Total expenses</li><li>Cash in hand</li><li>Due collection</li><li>Outstanding dues</li><li>Daily and monthly reports</li></ul><p class="small">Transaction entry and saved history are not connected yet; they will be developed next.</p>');
+    area.appendChild(cash);
+  }
+}
+function openGroup(groupId,groupName){
+  document.getElementById("productsPage").querySelector("h2").textContent=groupName+" - Products & Stock";
+  document.getElementById("groupFilter").classList.add("hidden");
+  document.getElementById("searchBox").value="";
+  showPage("productsPage");
+  loadProducts().then(()=>{document.getElementById("groupFilter").value=String(groupId);renderProducts();});
 }
 
 async function login(){
@@ -145,17 +174,14 @@ async function login(){
 
   currentRole = profile.role;
   document.getElementById("loginPage").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("logoutBtn").classList.remove("hidden");
   document.getElementById("welcome").textContent = "Welcome " + profile.full_name;
   document.getElementById("roleText").textContent = "Account Type: " + currentRole.toUpperCase();
-
-  if(currentRole === "owner"){
-    document.getElementById("privateCard").classList.remove("hidden");
-    document.getElementById("settingsCard").classList.remove("hidden");
-    document.getElementById("addProductPanel").classList.remove("hidden");
-    document.getElementById("actionHeading").classList.remove("hidden");
-  }
+  document.getElementById("addProductPanel").classList.toggle("hidden",currentRole!=="owner");
+  document.getElementById("actionHeading").classList.toggle("hidden",currentRole!=="owner");
+  const {data:groupData,error:groupError}=await db.from("product_groups").select("*").order("id");
+  if(groupError){msg.textContent="Could not load groups: "+groupError.message;await db.auth.signOut();return;}
+  groups=groupData||[]; renderLanding(); showPage("dashboardHome");
 }
 
 async function logout(){
@@ -164,8 +190,10 @@ async function logout(){
 }
 
 function openProducts(){
-  showPage("productsPage");
-  loadProducts();
+  document.getElementById("productsPage").querySelector("h2").textContent="Product & Stock Management";
+  document.getElementById("groupFilter").classList.remove("hidden");
+  document.getElementById("groupFilter").value="all";
+  showPage("productsPage"); loadProducts();
 }
 
 async function loadProducts(){
