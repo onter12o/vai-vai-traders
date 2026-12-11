@@ -6,7 +6,7 @@
 <title>VAI VAI TRADERS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f2f5f2;color:#24352b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f2f5f2;color:#24352b}
 header{background:#075b35;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header h2{margin:0;font-size:21px}button{border:0;border-radius:6px;padding:10px 15px;cursor:pointer;background:#087943;color:white;font-weight:bold;margin:3px}
 button.secondary{background:#52645a}button.danger{background:#b83232}
@@ -42,7 +42,7 @@ th,td{padding:10px;border-bottom:1px solid #e1e8e2;text-align:left}th{background
 </div>
 
 <div id="groupStockPage" class="container hidden">
-<button class="secondary" onclick="showPage('dashboard')">â† Back</button>
+<button class="secondary" onclick="showPage('dashboard')">Back</button>
 <h2 id="stockGroupTitle"></h2>
 <div class="tabs">
 <button class="active" onclick="showGroupTab('stock',this)">Stock</button>
@@ -83,7 +83,7 @@ th,td{padding:10px;border-bottom:1px solid #e1e8e2;text-align:left}th{background
 </div>
 
 <div id="productsPage" class="container hidden">
-<button class="secondary" onclick="showPage('dashboard')">â† Back</button><h2>Product & Stock Management</h2>
+<button class="secondary" onclick="showPage('dashboard')">Back</button><h2>Product & Stock Management</h2>
 <div id="addProductPanel" class="panel hidden"><h3>Add New Product</h3><div class="formgrid">
 <div><label>Product Name</label><input id="newProductName" placeholder="Product name"></div>
 <div><label>Product Group</label><select id="newProductGroup"></select></div>
@@ -95,7 +95,7 @@ th,td{padding:10px;border-bottom:1px solid #e1e8e2;text-align:left}th{background
 </div>
 
 <div id="historyPage" class="container hidden">
-<button class="secondary" onclick="showPage('dashboard')">â† Back</button><h2>Stock Movement History</h2>
+<button class="secondary" onclick="showPage('dashboard')">Back</button><h2>Stock Movement History</h2>
 <div class="panel"><div class="formgrid">
 <div><label>From Date</label><input id="historyFrom" type="date" onchange="renderHistory()"></div>
 <div><label>To Date</label><input id="historyTo" type="date" onchange="renderHistory()"></div>
@@ -128,10 +128,10 @@ function renderLanding(){
  [...groups].sort((a,b)=>{let x=normalizeGroupName(a.name||a.group_name),y=normalizeGroupName(b.name||b.group_name);return(order[x]??99)-(order[y]??99)}).forEach(g=>{
  let n=g.name||g.group_name||("Group "+g.id);let card=document.createElement("div");card.className="card";
  let photo=groupPhotoFor(n);
- card.innerHTML=`${photo?`<img class="folder-image" src="${photo}" alt="${escapeHTML(n)}" loading="lazy" onerror="this.onerror=null;this.style.display='none'">`:''}<h3>ðŸ“ ${escapeHTML(n)}</h3><p class="small">Open group products and stock</p>`;card.onclick=()=>openGroup(g.id,n);area.appendChild(card);
+ card.innerHTML=`${photo?`<img class="folder-image" src="${photo}" alt="${escapeHTML(n)}" loading="lazy" onerror="this.onerror=null;this.style.display='none'">`:''}<h3>${escapeHTML(n)}</h3><p class="small">Open group products and stock</p>`;card.onclick=()=>openGroup(g.id,n);area.appendChild(card);
  });
- [["SR","SR information and reports"],["DSR","DSR information and reports"]].forEach(([n,d])=>{let c=document.createElement("div");c.className="card";c.innerHTML=`<h3>ðŸ“ ${n}</h3><p class="small">${d}</p>`;c.onclick=()=>alert(n+" reports will be connected in the next phase.");area.appendChild(c)});
- if(currentRole==="owner"){let c=document.createElement("div");c.className="card";c.innerHTML="<h3>ðŸ’° Cash</h3><p class='small'>Owner-only cash records</p>";c.onclick=()=>alert("Cash management will be connected in the next phase.");area.appendChild(c)}
+ [["SR","SR information and reports"],["DSR","DSR information and reports"]].forEach(([n,d])=>{let c=document.createElement("div");c.className="card";c.innerHTML=`<h3>${n}</h3><p class="small">${d}</p>`;c.onclick=()=>alert(n+" reports will be connected in the next phase.");area.appendChild(c)});
+ if(currentRole==="owner"){let c=document.createElement("div");c.className="card";c.innerHTML="<h3>Cash</h3><p class='small'>Owner-only cash records</p>";c.onclick=()=>alert("Cash management will be connected in the next phase.");area.appendChild(c)}
 }
 function setOwnerControls(){
  const owner=currentRole==="owner";
