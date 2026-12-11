@@ -42,13 +42,27 @@ th,td{padding:10px;border-bottom:1px solid #e1e8e2;text-align:left}th{background
 </div>
 
 <div id="groupStockPage" class="container hidden">
-<button class="secondary" onclick="showPage('dashboard')">← Back</button>
+<button class="secondary" onclick="showPage('dashboard')">â† Back</button>
 <h2 id="stockGroupTitle"></h2>
 <div class="tabs">
 <button class="active" onclick="showGroupTab('stock',this)">Stock</button>
 <button onclick="showGroupTab('damage',this)">Damage</button>
 <button onclick="showGroupTab('daily',this)">Daily Sales</button>
 <button onclick="showGroupTab('monthly',this)">Monthly Sales</button>
+</div>
+<div id="stockEntryPanel" class="panel hidden">
+<h3>Stock Entry</h3>
+<p class="small">Use Stock In to add received stock. Use Stock Adjustment to increase or decrease the current quantity.</p>
+<div class="formgrid">
+<div><label>Entry Type</label><select id="stockEntryType" onchange="updateStockEntryHint()"><option value="stock_in">Stock In</option><option value="stock_adjustment">Stock Adjustment</option></select></div>
+<div><label>Product</label><select id="stockEntryProduct" onchange="fillStockEntryRate()"></select></div>
+<div><label id="stockEntryQtyLabel">Received Quantity</label><input id="stockEntryQty" type="number" step="0.01" placeholder="Enter quantity"></div>
+<div><label>Rate</label><input id="stockEntryRate" type="number" min="0" step="0.01" placeholder="Rate"></div>
+<div><label>Date</label><input id="stockEntryDate" type="date"></div>
+<div><label>Notes</label><input id="stockEntryNotes" placeholder="Optional note"></div>
+</div>
+<p class="small" id="stockEntryHint">Enter a positive received quantity.</p>
+<button onclick="saveStockEntry()">Save Stock Entry</button>
 </div>
 <div id="groupStockSummary" class="summary-grid">
 <div class="summary-box"><h3>STOCK SUMMARY</h3>
@@ -69,7 +83,7 @@ th,td{padding:10px;border-bottom:1px solid #e1e8e2;text-align:left}th{background
 </div>
 
 <div id="productsPage" class="container hidden">
-<button class="secondary" onclick="showPage('dashboard')">← Back</button><h2>Product & Stock Management</h2>
+<button class="secondary" onclick="showPage('dashboard')">â† Back</button><h2>Product & Stock Management</h2>
 <div id="addProductPanel" class="panel hidden"><h3>Add New Product</h3><div class="formgrid">
 <div><label>Product Name</label><input id="newProductName" placeholder="Product name"></div>
 <div><label>Product Group</label><select id="newProductGroup"></select></div>
@@ -81,7 +95,7 @@ th,td{padding:10px;border-bottom:1px solid #e1e8e2;text-align:left}th{background
 </div>
 
 <div id="historyPage" class="container hidden">
-<button class="secondary" onclick="showPage('dashboard')">← Back</button><h2>Stock Movement History</h2>
+<button class="secondary" onclick="showPage('dashboard')">â† Back</button><h2>Stock Movement History</h2>
 <div class="panel"><div class="formgrid">
 <div><label>From Date</label><input id="historyFrom" type="date" onchange="renderHistory()"></div>
 <div><label>To Date</label><input id="historyTo" type="date" onchange="renderHistory()"></div>
@@ -114,10 +128,10 @@ function renderLanding(){
  [...groups].sort((a,b)=>{let x=normalizeGroupName(a.name||a.group_name),y=normalizeGroupName(b.name||b.group_name);return(order[x]??99)-(order[y]??99)}).forEach(g=>{
  let n=g.name||g.group_name||("Group "+g.id);let card=document.createElement("div");card.className="card";
  let photo=groupPhotoFor(n);
- card.innerHTML=`${photo?`<img class="folder-image" src="${photo}" alt="${escapeHTML(n)}" loading="lazy" onerror="this.onerror=null;this.style.display='none'">`:''}<h3>📁 ${escapeHTML(n)}</h3><p class="small">Open group products and stock</p>`;card.onclick=()=>openGroup(g.id,n);area.appendChild(card);
+ card.innerHTML=`${photo?`<img class="folder-image" src="${photo}" alt="${escapeHTML(n)}" loading="lazy" onerror="this.onerror=null;this.style.display='none'">`:''}<h3>ðŸ“ ${escapeHTML(n)}</h3><p class="small">Open group products and stock</p>`;card.onclick=()=>openGroup(g.id,n);area.appendChild(card);
  });
- [["SR","SR information and reports"],["DSR","DSR information and reports"]].forEach(([n,d])=>{let c=document.createElement("div");c.className="card";c.innerHTML=`<h3>📁 ${n}</h3><p class="small">${d}</p>`;c.onclick=()=>alert(n+" reports will be connected in the next phase.");area.appendChild(c)});
- if(currentRole==="owner"){let c=document.createElement("div");c.className="card";c.innerHTML="<h3>💰 Cash</h3><p class='small'>Owner-only cash records</p>";c.onclick=()=>alert("Cash management will be connected in the next phase.");area.appendChild(c)}
+ [["SR","SR information and reports"],["DSR","DSR information and reports"]].forEach(([n,d])=>{let c=document.createElement("div");c.className="card";c.innerHTML=`<h3>ðŸ“ ${n}</h3><p class="small">${d}</p>`;c.onclick=()=>alert(n+" reports will be connected in the next phase.");area.appendChild(c)});
+ if(currentRole==="owner"){let c=document.createElement("div");c.className="card";c.innerHTML="<h3>ðŸ’° Cash</h3><p class='small'>Owner-only cash records</p>";c.onclick=()=>alert("Cash management will be connected in the next phase.");area.appendChild(c)}
 }
 function setOwnerControls(){
  const owner=currentRole==="owner";
@@ -141,8 +155,10 @@ async function loadProfile(){
 async function logout(){await db.auth.signOut();location.reload()}
 function openGroup(id,name){activeGroupId=id;activeGroupName=name;$("stockGroupTitle").textContent=name.toUpperCase();showPage("groupStockPage");showGroupTab("stock",document.querySelector(".tabs button"));loadGroupStock()}
 function showGroupTab(tab,btn){
- ["groupStockSummary","groupDamageView","groupDailyView","groupMonthlyView"].forEach(id=>$(id).classList.add("hidden"));
- ({stock:"groupStockSummary",damage:"groupDamageView",daily:"groupDailyView",monthly:"groupMonthlyView"})[tab] && $(({stock:"groupStockSummary",damage:"groupDamageView",daily:"groupDailyView",monthly:"groupMonthlyView"})[tab]).classList.remove("hidden");
+ ["groupStockSummary","groupDamageView","groupDailyView","groupMonthlyView","stockEntryPanel"].forEach(id=>$(id).classList.add("hidden"));
+ const target=({stock:"groupStockSummary",damage:"groupDamageView",daily:"groupDailyView",monthly:"groupMonthlyView"})[tab];
+ if(target)$(target).classList.remove("hidden");
+ if(tab==="stock"&&currentRole==="owner"){$("stockEntryPanel").classList.remove("hidden");prepareStockEntry()}
  document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));if(btn)btn.classList.add("active");
  $("movementDetailsPanel").classList.add("hidden");
 }
@@ -151,6 +167,7 @@ async function loadGroupStock(){
  const {data:items,error}=await db.from("products").select("*").eq("group_id",activeGroupId).order("product_name");
  if(error){$("stockPageMessage").textContent=error.message;return}
  products=items||[];const active=products.filter(p=>p.is_active!==false);
+ if(currentRole==="owner")prepareStockEntry();
  const floor=active.reduce((s,p)=>s+Number(p.stock||0)*Number(p.rate||0),0);
  $("floorAmount").textContent=money(floor);$("totalStockAmount").textContent=money(floor);
  const {data:m,error:me}=await db.from("stock_movements").select("*, products(product_name,unit)").eq("group_id",activeGroupId).order("movement_date",{ascending:false});
@@ -161,6 +178,52 @@ async function loadGroupStock(){
  $("damageRows").innerHTML=movementRows.filter(r=>r.movement_type==="damage").map(r=>`<tr><td>${escapeHTML(r.products?.product_name||"")}</td><td>${Number(r.quantity||0)}</td><td>${money(r.rate)}</td><td>${money(Number(r.quantity||0)*Number(r.rate||0))}</td></tr>`).join("")||"<tr><td colspan='4'>No damage records.</td></tr>";
  $("stockPageMessage").textContent=me?"Product stock loaded. Movement details unavailable: "+me.message:"Stock details loaded.";
 }
+function prepareStockEntry(){
+ const select=$("stockEntryProduct");
+ const current=select.value;
+ const list=products.filter(p=>p.is_active!==false);
+ select.innerHTML=list.map(p=>`<option value="${p.id}">${escapeHTML(p.product_name)}</option>`).join("");
+ if(list.some(p=>String(p.id)===current))select.value=current;
+ $("stockEntryDate").value=today();
+ fillStockEntryRate();updateStockEntryHint();
+}
+function fillStockEntryRate(){
+ const p=products.find(x=>String(x.id)===$("stockEntryProduct").value);
+ if(p)$("stockEntryRate").value=Number(p.rate||0);
+}
+function updateStockEntryHint(){
+ const adjustment=$("stockEntryType").value==="stock_adjustment";
+ $("stockEntryQtyLabel").textContent=adjustment?"Quantity Change (+/-)":"Received Quantity";
+ $("stockEntryHint").textContent=adjustment?"Use a positive number to add stock, or a negative number to reduce stock.":"Enter a positive received quantity.";
+ $("stockEntryQty").placeholder=adjustment?"Example: 10 or -5":"Enter quantity";
+}
+async function saveStockEntry(){
+ if(currentRole!=="owner"){alert("Only the Owner can add stock entries.");return}
+ const product=products.find(p=>String(p.id)===$("stockEntryProduct").value);
+ const type=$("stockEntryType").value;
+ const qty=Number($("stockEntryQty").value);
+ const rate=Number($("stockEntryRate").value);
+ const date=$("stockEntryDate").value;
+ const notes=$("stockEntryNotes").value.trim();
+ if(!product){alert("Please select a product.");return}
+ if(!Number.isFinite(qty)||qty===0||(type==="stock_in"&&qty<0)){alert(type==="stock_in"?"Stock In quantity must be greater than zero.":"Enter a non-zero quantity change.");return}
+ if(!Number.isFinite(rate)||rate<0||!date){alert("Enter a valid rate and date.");return}
+ const nextStock=Number(product.stock||0)+qty;
+ if(nextStock<0){alert("Stock cannot become negative. Current stock: "+product.stock);return}
+ const movement={group_id:activeGroupId,product_id:product.id,movement_type:type,quantity:qty,rate,movement_date:date,notes};
+ const {data:inserted,error:insertError}=await db.from("stock_movements").insert(movement).select("id").single();
+ if(insertError){alert("Could not save movement history: "+insertError.message);return}
+ const {error:updateError}=await db.from("products").update({stock:nextStock,rate}).eq("id",product.id);
+ if(updateError){
+   if(inserted?.id)await db.from("stock_movements").delete().eq("id",inserted.id);
+   alert("Stock update failed; the new history row was rolled back if permitted. "+updateError.message);return;
+ }
+ product.stock=nextStock;product.rate=rate;
+ $("stockEntryQty").value="";$("stockEntryNotes").value="";
+ alert(type==="stock_in"?"Stock In saved successfully.":"Stock Adjustment saved successfully.");
+ await loadGroupStock();
+}
+
 function showMovementDetails(type){
  const titles={floor:"FLOOR STOCK DETAILS",damage:"DAMAGE DETAILS",undelivered:"UNDELIVERED DETAILS",sr_due:"SR DUE DETAILS",delivery:"TODAY'S DELIVERY DETAILS"};
  $("movementDetailsTitle").textContent=titles[type];let h=$("movementDetailsHead"),b=$("movementDetailsRows");h.innerHTML="";b.innerHTML="";
