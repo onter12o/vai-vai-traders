@@ -6,410 +6,205 @@
 <title>VAI VAI TRADERS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f2f5f2;color:#24352b}
-header{background:#075b35;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
-header h2{margin:0;font-size:21px}
-button{border:0;border-radius:6px;padding:10px 15px;cursor:pointer;background:#087943;color:white;font-weight:bold}
-button.secondary{background:#52645a}
-button.danger{background:#b83232}
-input,select{padding:11px;border:1px solid #cbd5ce;border-radius:6px;width:100%;margin:5px 0 12px}
-.login{max-width:380px;margin:70px auto;background:white;padding:25px;border-radius:12px;box-shadow:0 4px 18px #0001}
-.container{max-width:1150px;margin:25px auto;padding:0 15px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
-.card{background:white;padding:22px;border-radius:10px;box-shadow:0 2px 9px #0001;cursor:pointer}
-.card:hover{background:#e8f4ec}
-.card h3{margin:0;color:#087943;display:flex;align-items:center;gap:10px}.card p{margin-bottom:0}.folder-icon{display:inline-block;position:relative;width:24px;height:17px;background:#e4b94f;border:1px solid #c79a2e;border-radius:3px;flex:0 0 24px;margin-top:4px}.folder-icon:before{content:"";position:absolute;left:1px;top:-5px;width:10px;height:5px;background:#e4b94f;border:1px solid #c79a2e;border-bottom:0;border-radius:3px 3px 0 0}
-.panel{background:white;padding:20px;border-radius:10px;margin-top:18px;box-shadow:0 2px 9px #0001}
-.toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}
-table{width:100%;border-collapse:collapse;margin-top:15px;background:white}
-th,td{padding:11px;border-bottom:1px solid #e1e8e2;text-align:left}
-th{background:#e8f1eb}
-.table-wrap{overflow-x:auto}
-.hidden{display:none}
-.small{color:#607268;font-size:13px}
-#message{margin:12px 0;color:#087943}
-
-.summary-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:18px;align-items:stretch}
-.summary-box,.total-box{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 9px #0001}
-.summary-box h3{margin:0 0 10px;color:#075b35}
-.summary-row{width:100%;display:flex;justify-content:space-between;align-items:center;background:#f4f8f5;color:#24352b;margin:6px 0;padding:12px;border:1px solid #e1e8e2;text-align:left}
-.summary-row:hover{background:#e5f2e9}.summary-row b{color:#075b35}
-.total-box{display:flex;flex-direction:column;justify-content:center;gap:12px;border:2px solid #16834c}
-.total-box span{font-size:13px;color:#607268;font-weight:bold}.total-box strong{font-size:clamp(22px,4vw,34px);color:#087943}.total-box small{color:#607268}
-@media(max-width:600px){.summary-grid{grid-template-columns:1fr}}
-
-@media(max-width:600px){.toolbar{grid-template-columns:1fr}header h2{font-size:17px}}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f2f5f2;color:#24352b}
+header{background:#075b35;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h2{margin:0;font-size:21px}button{border:0;border-radius:6px;padding:10px 15px;cursor:pointer;background:#087943;color:white;font-weight:bold;margin:3px}
+button.secondary{background:#52645a}button.danger{background:#b83232}
+input,select{padding:10px;border:1px solid #cbd5ce;border-radius:6px;width:100%;margin:5px 0 12px}
+label{font-weight:bold;font-size:13px}.login{max-width:380px;margin:70px auto;background:white;padding:25px;border-radius:12px;box-shadow:0 4px 18px #0001}
+.container{max-width:1150px;margin:25px auto;padding:0 15px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.card{background:white;padding:22px;border-radius:10px;box-shadow:0 2px 9px #0001;cursor:pointer}.card:hover{background:#e8f4ec}
+.card h3{margin:0;color:#087943}.panel{background:white;padding:18px;border-radius:10px;margin-top:16px;box-shadow:0 2px 9px #0001}
+.toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}table{width:100%;border-collapse:collapse;margin-top:12px;background:white;min-width:580px}
+th,td{padding:10px;border-bottom:1px solid #e1e8e2;text-align:left}th{background:#e8f1eb}.table-wrap{overflow-x:auto}.hidden{display:none!important}
+.small{color:#607268;font-size:13px}#message{margin:12px 0;color:#087943}
+.summary-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:18px}.summary-box,.total-box{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 9px #0001}
+.summary-box h3{margin:0 0 10px;color:#075b35}.summary-row{width:100%;display:flex;justify-content:space-between;background:#f4f8f5;color:#24352b;margin:6px 0;padding:12px;border:1px solid #e1e8e2;text-align:left}
+.total-box{display:flex;flex-direction:column;justify-content:center;gap:12px;border:2px solid #16834c}.total-box span{font-size:13px;color:#607268;font-weight:bold}.total-box strong{font-size:30px;color:#087943}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.formgrid>div{min-width:0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.tabs button{background:#dcebe1;color:#075b35}.tabs button.active{background:#087943;color:white}
+@media(max-width:600px){.summary-grid,.toolbar{grid-template-columns:1fr}header h2{font-size:17px}}
 </style>
 </head>
 <body>
-
-<header>
-  <h2>VAI VAI TRADERS</h2>
-  <button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button>
-</header>
+<header><h2>VAI VAI TRADERS</h2><div><button id="productsNav" class="secondary hidden" onclick="openProducts()">Products</button><button id="historyNav" class="secondary hidden" onclick="openHistory()">Stock History</button><button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button></div></header>
 
 <div id="loginPage" class="login">
-  <h2>Account Login</h2>
-  <label>Email</label>
-  <input id="email" type="email" placeholder="Enter email">
-  <label>Password</label>
-  <input id="password" type="password" placeholder="Enter password">
-  <button style="width:100%" onclick="login()">Login</button>
-  <p id="loginMessage"></p>
+<h2>Account Login</h2><label>Email</label><input id="email" type="email" placeholder="Enter email">
+<label>Password</label><input id="password" type="password" placeholder="Enter password">
+<button style="width:100%" onclick="login()">Login</button><p id="loginMessage"></p>
 </div>
 
 <div id="dashboard" class="container hidden">
-  <h2 id="welcome">Welcome</h2>
-  <p id="roleText" class="small"></p>
-  <h3>Select a Folder</h3>
-  <div id="landingCards" class="cards"></div>
-</div>
-<div id="simplePage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Folders</button>
-  <h2 id="simpleTitle"></h2><p id="simpleDescription" class="small"></p>
-  <div class="panel" id="simpleContent"></div>
+<h2 id="welcome">Welcome</h2><p id="roleText" class="small"></p>
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap"><h3>Select a Folder</h3><button id="manageProductsBtn" onclick="openProducts()" class="hidden">Product Management</button></div>
+<div id="landingCards" class="cards"></div>
 </div>
 
 <div id="groupStockPage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Folders</button>
-  <h2 id="stockGroupTitle">Group - STOCK</h2>
-  <div class="summary-grid">
-    <div class="summary-box">
-      <h3>STOCK SUMMARY</h3>
-      <button class="summary-row" onclick="showMovementDetails('floor')"><span>Floor Stock</span><b id="floorAmount">0.00</b></button>
-      <button class="summary-row" onclick="showMovementDetails('damage')"><span>Damage</span><b id="damageAmount">0.00</b></button>
-      <button class="summary-row" onclick="showMovementDetails('undelivered')"><span>Undelivered</span><b id="undeliveredAmount">0.00</b></button>
-      <button class="summary-row" onclick="showMovementDetails('sr_due')"><span>SR Due</span><b id="srDueAmount">0.00</b></button>
-      <button class="summary-row" onclick="showMovementDetails('delivery')"><span>Today's Delivery</span><b id="deliveryAmount">0.00</b></button>
-    </div>
-    <div class="total-box"><span>TOTAL STOCK AMOUNT</span><strong id="totalStockAmount">0.00</strong><small>Current floor stock value</small></div>
-  </div>
-  <div class="panel hidden" id="movementDetailsPanel">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="movementDetailsTitle">Details</h3><button class="secondary" onclick="document.getElementById('movementDetailsPanel').classList.add('hidden')">Close</button></div>
-    <div class="table-wrap"><table><thead><tr id="movementDetailsHead"></tr></thead><tbody id="movementDetailsRows"></tbody></table></div>
-    <p class="small" id="movementDetailsNote"></p>
-  </div>
-  <p class="small" id="stockPageMessage"></p>
+<button class="secondary" onclick="showPage('dashboard')">â† Back</button>
+<h2 id="stockGroupTitle"></h2>
+<div class="tabs">
+<button class="active" onclick="showGroupTab('stock',this)">Stock</button>
+<button onclick="showGroupTab('damage',this)">Damage</button>
+<button onclick="showGroupTab('daily',this)">Daily Sales</button>
+<button onclick="showGroupTab('monthly',this)">Monthly Sales</button>
+</div>
+<div id="groupStockSummary" class="summary-grid">
+<div class="summary-box"><h3>STOCK SUMMARY</h3>
+<button class="summary-row" onclick="showMovementDetails('floor')"><span>Floor Stock</span><b id="floorAmount">0.00</b></button>
+<button class="summary-row" onclick="showMovementDetails('damage')"><span>Damage</span><b id="damageAmount">0.00</b></button>
+<button class="summary-row" onclick="showMovementDetails('undelivered')"><span>Undelivered</span><b id="undeliveredAmount">0.00</b></button>
+<button class="summary-row" onclick="showMovementDetails('sr_due')"><span>SR Due</span><b id="srDueAmount">0.00</b></button>
+<button class="summary-row" onclick="showMovementDetails('delivery')"><span>Today's Delivery</span><b id="deliveryAmount">0.00</b></button>
+</div>
+<div class="total-box"><span>TOTAL STOCK AMOUNT</span><strong id="totalStockAmount">0.00</strong><small>Current floor stock value</small></div>
+</div>
+<div id="groupDamageView" class="panel hidden"><h3>DAMAGE</h3><div class="table-wrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody id="damageRows"></tbody></table></div></div>
+<div id="groupDailyView" class="panel hidden"><h3>DAILY SALES</h3><p class="small">Daily sales records will be connected in the next development phase.</p></div>
+<div id="groupMonthlyView" class="panel hidden"><h3>MONTHLY SALES</h3><p class="small">Monthly sales reports will be connected in the next development phase.</p></div>
+<div class="panel hidden" id="movementDetailsPanel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 id="movementDetailsTitle">Details</h3><button class="secondary" onclick="document.getElementById('movementDetailsPanel').classList.add('hidden')">Close</button></div>
+<div class="table-wrap"><table><thead><tr id="movementDetailsHead"></tr></thead><tbody id="movementDetailsRows"></tbody></table></div><p class="small" id="movementDetailsNote"></p></div>
+<p class="small" id="stockPageMessage"></p>
 </div>
 
 <div id="productsPage" class="container hidden">
-  <button class="secondary" onclick="showPage('dashboardHome')">← Back to Folders</button>
-  <h2>Product & Stock Management</h2>
-  <p class="small">View products, stock and selling rates.</p>
+<button class="secondary" onclick="showPage('dashboard')">â† Back</button><h2>Product & Stock Management</h2>
+<div id="addProductPanel" class="panel hidden"><h3>Add New Product</h3><div class="formgrid">
+<div><label>Product Name</label><input id="newProductName" placeholder="Product name"></div>
+<div><label>Product Group</label><select id="newProductGroup"></select></div>
+<div><label>Opening Stock</label><input id="newProductStock" type="number" step="0.01" value="0"></div>
+<div><label>Rate</label><input id="newProductRate" type="number" step="0.01" value="0"></div>
+<div><label>Unit</label><input id="newProductUnit" value="pcs"></div></div><button onclick="addProduct()">Save Product</button></div>
+<div class="panel"><div class="toolbar"><input id="searchBox" placeholder="Search product..." oninput="renderProducts()"><select id="groupFilter" onchange="renderProducts"><option value="all">All Groups</option></select></div>
+<p id="productMessage" class="small"></p><div class="table-wrap"><table><thead><tr><th>Product</th><th>Group</th><th>Stock</th><th>Rate</th><th>Action</th></tr></thead><tbody id="productRows"></tbody></table></div></div>
+</div>
 
-  <div id="addProductPanel" class="panel hidden">
-    <h3>Add New Product</h3>
-    <label>Product Name</label>
-    <input id="newProductName" placeholder="Product name">
-    <label>Product Group</label>
-    <select id="newProductGroup"></select>
-    <label>Stock</label>
-    <input id="newProductStock" type="number" step="0.01" value="0">
-    <label>Rate</label>
-    <input id="newProductRate" type="number" step="0.01" value="0">
-    <label>Unit</label>
-    <input id="newProductUnit" value="pcs">
-    <button onclick="addProduct()">Save Product</button>
-  </div>
-
-  <div class="panel">
-    <div class="toolbar">
-      <input id="searchBox" placeholder="Search product..." oninput="renderProducts()">
-      <select id="groupFilter" onchange="renderProducts()">
-        <option value="all">All Groups</option>
-      </select>
-    </div>
-    <div id="productMessage"></div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Product</th><th>Group</th><th>Stock</th><th>Rate</th><th id="actionHeading" class="hidden">Action</th>
-          </tr>
-        </thead>
-        <tbody id="productRows"></tbody>
-      </table>
-    </div>
-  </div>
+<div id="historyPage" class="container hidden">
+<button class="secondary" onclick="showPage('dashboard')">â† Back</button><h2>Stock Movement History</h2>
+<div class="panel"><div class="formgrid">
+<div><label>From Date</label><input id="historyFrom" type="date" onchange="renderHistory()"></div>
+<div><label>To Date</label><input id="historyTo" type="date" onchange="renderHistory()"></div>
+<div><label>Group</label><select id="historyGroup" onchange="loadHistory()"><option value="all">All Groups</option></select></div>
+<div><label>Movement Type</label><select id="historyType" onchange="renderHistory()"><option value="all">All Types</option><option value="stock_in">Stock In</option><option value="stock_adjustment">Stock Adjustment</option><option value="damage">Damage</option><option value="delivery">Delivery</option><option value="undelivered">Undelivered</option><option value="sr_due">SR Due</option></select></div>
+</div><p id="historyMessage" class="small"></p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Group</th><th>Product</th><th>Type</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Notes</th></tr></thead><tbody id="historyRows"></tbody></table></div></div>
 </div>
 
 <script>
-const SUPABASE_URL = "https://pygrqsqzwtoghdskecdl.supabase.co";
-const SUPABASE_KEY = "sb_publishable_6rt995LFiqUSKdml1Fwnrg_FI3nI7Bd";
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-let currentUser = null;
-let currentRole = null;
-let products = [];
-let groups = [];
-
-function showPage(page){
-  ["dashboard","productsPage","simplePage","groupStockPage"].forEach(id => document.getElementById(id).classList.add("hidden"));
-  if(page === "dashboardHome") document.getElementById("dashboard").classList.remove("hidden");
-  if(page === "productsPage") document.getElementById("productsPage").classList.remove("hidden");
-  if(page === "simplePage") document.getElementById("simplePage").classList.remove("hidden");
-  if(page === "groupStockPage") document.getElementById("groupStockPage").classList.remove("hidden");
-}
-function openSimplePage(title, description, content){
-  document.getElementById("simpleTitle").textContent=title;
-  document.getElementById("simpleDescription").textContent=description;
-  document.getElementById("simpleContent").innerHTML=content;
-  showPage("simplePage");
-}
-function renderLanding(){
-  const area=document.getElementById("landingCards"); area.innerHTML="";
-  const order={"choco choco":0,"chocochoco":0,"dal":1,"lacchi":2,"lacci":2};
-  const orderedGroups=[...groups].sort((a,b)=>{
-    const an=(a.name||a.group_name||"").trim().toLowerCase();
-    const bn=(b.name||b.group_name||"").trim().toLowerCase();
-    return (order[an]??99)-(order[bn]??99);
-  });
-  orderedGroups.forEach(g=>{
-    const rawName=g.name||g.group_name||("Group "+g.id);
-    const key=rawName.trim().toLowerCase();
-    const name=key==="chocochoco"?"Choco Choco":(key==="lacci"?"Lacchi":rawName);
-    const card=document.createElement("div"); card.className="card";
-    card.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>'+escapeHTML(name)+'</h3><p class="small">Open group products and stock</p>';
-    card.onclick=()=>openGroup(g.id,name); area.appendChild(card);
-  });
-  const sr=document.createElement("div"); sr.className="card";
-  sr.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>SR</h3><p class="small">SR information and reports</p>';
-  sr.onclick=()=>openSimplePage("SR","SR folder","<p>SR information and reports will appear here.</p>"); area.appendChild(sr);
-  const dsr=document.createElement("div"); dsr.className="card";
-  dsr.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>DSR</h3><p class="small">DSR information and reports</p>';
-  dsr.onclick=()=>openSimplePage("DSR","DSR folder","<p>DSR information and reports will appear here.</p>"); area.appendChild(dsr);
-  if(currentRole==="owner"){
-    const cash=document.createElement("div"); cash.className="card";
-    cash.innerHTML='<h3><span class="folder-icon" aria-hidden="true"></span>Cash</h3><p class="small">Private cash records</p>';
-    cash.onclick=()=>openSimplePage("Cash","Owner-only cash folder",'<h3>Cash Management</h3><p>Record transaction date, description, deposit and expense.</p><ul><li>Total deposits</li><li>Total expenses</li><li>Cash in hand</li><li>Due collection</li><li>Outstanding dues</li><li>Daily and monthly reports</li></ul><p class="small">Transaction entry and saved history are not connected yet; they will be developed next.</p>');
-    area.appendChild(cash);
-  }
-}
-let activeGroupId=null, activeGroupName="";
-let movementRows=[];
+const SUPABASE_URL="https://pygrqsqzwtoghdskecdl.supabase.co";
+const SUPABASE_KEY="sb_publishable_6rt995LFiqUSKdml1Fwnrg_FI3nI7Bd";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,currentRole=null,products=[],groups=[],movementRows=[],activeGroupId=null,activeGroupName="";
+const $=id=>document.getElementById(id);
+function escapeHTML(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function money(n){return Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});}
-function openGroup(groupId,groupName){
-  activeGroupId=groupId; activeGroupName=groupName;
-  document.getElementById("stockGroupTitle").textContent=groupName+" - STOCK";
-  document.getElementById("movementDetailsPanel").classList.add("hidden");
-  showPage("groupStockPage"); loadGroupStock();
+function today(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function showPage(page){["dashboard","groupStockPage","productsPage","historyPage"].forEach(id=>$(id).classList.add("hidden"));$(page).classList.remove("hidden");}
+function renderLanding(){
+ const area=$("landingCards");area.innerHTML="";
+ const order={"choco choco":0,"chocochoco":0,"dal":1,"lacchi":2,"lacci":2};
+ [...groups].sort((a,b)=>{let x=(a.name||a.group_name||"").toLowerCase(),y=(b.name||b.group_name||"").toLowerCase();return(order[x]??99)-(order[y]??99)}).forEach(g=>{
+ let n=g.name||g.group_name||("Group "+g.id);let card=document.createElement("div");card.className="card";
+ card.innerHTML=`<h3>ðŸ“ ${escapeHTML(n)}</h3><p class="small">Open group products and stock</p>`;card.onclick=()=>openGroup(g.id,n);area.appendChild(card);
+ });
+ [["SR","SR information and reports"],["DSR","DSR information and reports"]].forEach(([n,d])=>{let c=document.createElement("div");c.className="card";c.innerHTML=`<h3>ðŸ“ ${n}</h3><p class="small">${d}</p>`;c.onclick=()=>alert(n+" reports will be connected in the next phase.");area.appendChild(c)});
+ if(currentRole==="owner"){let c=document.createElement("div");c.className="card";c.innerHTML="<h3>ðŸ’° Cash</h3><p class='small'>Owner-only cash records</p>";c.onclick=()=>alert("Cash management will be connected in the next phase.");area.appendChild(c)}
+}
+function setOwnerControls(){
+ const owner=currentRole==="owner";
+ ["productsNav","historyNav","manageProductsBtn"].forEach(id=>$(id).classList.toggle("hidden",!owner));
+ $("addProductPanel").classList.toggle("hidden",!owner);
+}
+async function login(){
+ const msg=$("loginMessage");msg.textContent="Logging in...";
+ const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){msg.textContent=error.message;return}
+ currentUser=data.user;await loadProfile();
+}
+async function loadProfile(){
+ const {data:p,error}=await db.from("profiles").select("full_name,role").eq("id",currentUser.id).single();
+ if(error||!p||!["owner","sr"].includes(p.role)){await db.auth.signOut();$("loginMessage").textContent="Account profile not found or access denied.";return}
+ currentRole=p.role;$("loginPage").classList.add("hidden");$("logoutBtn").classList.remove("hidden");
+ $("welcome").textContent="Welcome "+p.full_name;$("roleText").textContent="Account Type: "+currentRole.toUpperCase();
+ const {data:g,error:ge}=await db.from("product_groups").select("*").order("id");
+ if(ge){alert("Could not load groups: "+ge.message);return}groups=g||[];renderLanding();setOwnerControls();showPage("dashboard");
+}
+async function logout(){await db.auth.signOut();location.reload()}
+function openGroup(id,name){activeGroupId=id;activeGroupName=name;$("stockGroupTitle").textContent=name.toUpperCase();showPage("groupStockPage");showGroupTab("stock",document.querySelector(".tabs button"));loadGroupStock()}
+function showGroupTab(tab,btn){
+ ["groupStockSummary","groupDamageView","groupDailyView","groupMonthlyView"].forEach(id=>$(id).classList.add("hidden"));
+ ({stock:"groupStockSummary",damage:"groupDamageView",daily:"groupDailyView",monthly:"groupMonthlyView"})[tab] && $(({stock:"groupStockSummary",damage:"groupDamageView",daily:"groupDailyView",monthly:"groupMonthlyView"})[tab]).classList.remove("hidden");
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));if(btn)btn.classList.add("active");
+ $("movementDetailsPanel").classList.add("hidden");
 }
 async function loadGroupStock(){
-  const msg=document.getElementById("stockPageMessage"); msg.textContent="Loading stock...";
-  const {data:items,error}=await db.from("products").select("*").eq("group_id",activeGroupId).order("product_name");
-  if(error){msg.textContent="Could not load products: "+error.message;return;}
-  products=items||[];
-  const active=products.filter(p=>p.is_active!==false);
-  const floorValue=active.reduce((sum,p)=>sum+Number(p.stock||0)*Number(p.rate||0),0);
-  document.getElementById("floorAmount").textContent=money(floorValue);
-  document.getElementById("totalStockAmount").textContent=money(floorValue);
-  const tbody=document.getElementById("groupStockRows"); tbody.innerHTML="";
-  active.forEach(p=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${escapeHTML(p.product_name)}</td><td>${Number(p.stock||0).toLocaleString("en-BD")}</td><td>${escapeHTML(p.unit||"pcs")}</td><td>${money(p.rate)}</td><td>${money(Number(p.stock||0)*Number(p.rate||0))}</td>`;tbody.appendChild(tr);});
-  if(!active.length)tbody.innerHTML='<tr><td colspan="5">No products found in this group.</td></tr>';
-  const {data:movements,error:movementError}=await db.from("stock_movements").select("*, products(product_name,unit)").eq("group_id",activeGroupId).order("movement_date",{ascending:false});
-  movementRows=movementError?[]:(movements||[]);
-  const sumType=(type,onlyToday=false)=>movementRows.filter(r=>r.movement_type===type&&(!onlyToday||r.movement_date===new Date().toLocaleDateString("en-CA"))).reduce((sum,r)=>sum+Number(r.quantity||0)*Number(r.rate||0),0);
-  document.getElementById("damageAmount").textContent=money(sumType("damage"));
-  document.getElementById("undeliveredAmount").textContent=money(sumType("undelivered"));
-  document.getElementById("srDueAmount").textContent=money(sumType("sr_due"));
-  document.getElementById("deliveryAmount").textContent=money(sumType("delivery",true));
-  msg.textContent=movementError?"Product stock is ready. Damage, delivery, undelivered and SR Due details will appear after the stock_movements table is created and entries are added.":"Stock details loaded.";
+ $("stockPageMessage").textContent="Loading...";
+ const {data:items,error}=await db.from("products").select("*").eq("group_id",activeGroupId).order("product_name");
+ if(error){$("stockPageMessage").textContent=error.message;return}
+ products=items||[];const active=products.filter(p=>p.is_active!==false);
+ const floor=active.reduce((s,p)=>s+Number(p.stock||0)*Number(p.rate||0),0);
+ $("floorAmount").textContent=money(floor);$("totalStockAmount").textContent=money(floor);
+ const {data:m,error:me}=await db.from("stock_movements").select("*, products(product_name,unit)").eq("group_id",activeGroupId).order("movement_date",{ascending:false});
+ movementRows=me?[]:(m||[]);
+ const sum=t=>movementRows.filter(r=>r.movement_type===t).reduce((s,r)=>s+Number(r.quantity||0)*Number(r.rate||0),0);
+ $("damageAmount").textContent=money(sum("damage"));$("undeliveredAmount").textContent=money(sum("undelivered"));$("srDueAmount").textContent=money(sum("sr_due"));
+ $("deliveryAmount").textContent=money(movementRows.filter(r=>r.movement_type==="delivery"&&r.movement_date===today()).reduce((s,r)=>s+Number(r.quantity||0)*Number(r.rate||0),0));
+ $("damageRows").innerHTML=movementRows.filter(r=>r.movement_type==="damage").map(r=>`<tr><td>${escapeHTML(r.products?.product_name||"")}</td><td>${Number(r.quantity||0)}</td><td>${money(r.rate)}</td><td>${money(Number(r.quantity||0)*Number(r.rate||0))}</td></tr>`).join("")||"<tr><td colspan='4'>No damage records.</td></tr>";
+ $("stockPageMessage").textContent=me?"Product stock loaded. Movement details unavailable: "+me.message:"Stock details loaded.";
 }
 function showMovementDetails(type){
-  const titles={floor:"FLOOR STOCK DETAILS",damage:"DAMAGE DETAILS",undelivered:"UNDELIVERED DETAILS",sr_due:"SR DUE DETAILS",delivery:"TODAY'S DELIVERY DETAILS"};
-  document.getElementById("movementDetailsTitle").textContent=titles[type];
-  const head=document.getElementById("movementDetailsHead"),body=document.getElementById("movementDetailsRows");head.innerHTML="";body.innerHTML="";
-  if(type==="floor"){
-    head.innerHTML="<th>Product</th><th>Quantity</th><th>Unit</th><th>Rate</th><th>Amount</th>";
-    products.filter(p=>String(p.group_id)===String(activeGroupId)&&p.is_active!==false).forEach(p=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${escapeHTML(p.product_name)}</td><td>${Number(p.stock||0)}</td><td>${escapeHTML(p.unit||"pcs")}</td><td>${money(p.rate)}</td><td>${money(Number(p.stock||0)*Number(p.rate||0))}</td>`;body.appendChild(tr);});
-  }else{
-    head.innerHTML="<th>Date</th><th>Product</th><th>Quantity</th><th>Unit</th><th>Amount</th><th>Notes</th>";
-    const today=new Date().toLocaleDateString("en-CA");
-    const rows=movementRows.filter(r=>r.movement_type===type&&(type!=="delivery"||r.movement_date===today));
-    rows.forEach(r=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${escapeHTML(r.movement_date||"")}</td><td>${escapeHTML(r.products?.product_name||"Product")}</td><td>${Number(r.quantity||0)}</td><td>${escapeHTML(r.products?.unit||"pcs")}</td><td>${money(Number(r.quantity||0)*Number(r.rate||0))}</td><td>${escapeHTML(r.notes||"")}</td>`;body.appendChild(tr);});
-    if(!rows.length)body.innerHTML='<tr><td colspan="6">No records found.</td></tr>';
-  }
-  document.getElementById("movementDetailsNote").textContent=type==="floor"?"Current product stock from the Products table.":"These details come from saved stock movement records.";
-  document.getElementById("movementDetailsPanel").classList.remove("hidden");
-  document.getElementById("movementDetailsPanel").scrollIntoView({behavior:"smooth",block:"start"});
+ const titles={floor:"FLOOR STOCK DETAILS",damage:"DAMAGE DETAILS",undelivered:"UNDELIVERED DETAILS",sr_due:"SR DUE DETAILS",delivery:"TODAY'S DELIVERY DETAILS"};
+ $("movementDetailsTitle").textContent=titles[type];let h=$("movementDetailsHead"),b=$("movementDetailsRows");h.innerHTML="";b.innerHTML="";
+ if(type==="floor"){h.innerHTML="<th>Product</th><th>Quantity</th><th>Unit</th><th>Rate</th><th>Amount</th>";
+ products.filter(p=>p.is_active!==false).forEach(p=>b.innerHTML+=`<tr><td>${escapeHTML(p.product_name)}</td><td>${Number(p.stock||0)}</td><td>${escapeHTML(p.unit||"pcs")}</td><td>${money(p.rate)}</td><td>${money(Number(p.stock||0)*Number(p.rate||0))}</td></tr>`)}
+ else{h.innerHTML="<th>Date</th><th>Product</th><th>Quantity</th><th>Unit</th><th>Amount</th><th>Notes</th>";
+ let rows=movementRows.filter(r=>r.movement_type===type&&(type!=="delivery"||r.movement_date===today()));
+ b.innerHTML=rows.map(r=>`<tr><td>${escapeHTML(r.movement_date)}</td><td>${escapeHTML(r.products?.product_name||"")}</td><td>${Number(r.quantity||0)}</td><td>${escapeHTML(r.products?.unit||"pcs")}</td><td>${money(Number(r.quantity||0)*Number(r.rate||0))}</td><td>${escapeHTML(r.notes||"")}</td></tr>`).join("")||"<tr><td colspan='6'>No records found.</td></tr>"}
+ $("movementDetailsNote").textContent="Saved stock movement records."; $("movementDetailsPanel").classList.remove("hidden");
 }
-
-async function login(){
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const msg = document.getElementById("loginMessage");
-  msg.textContent = "Logging in...";
-
-  const {data,error} = await db.auth.signInWithPassword({email,password});
-  if(error){msg.textContent = error.message;return;}
-
-  currentUser = data.user;
-  const {data:profile,error:profileError} = await db
-    .from("profiles").select("full_name,role").eq("id",currentUser.id).single();
-
-  if(profileError || !profile || !["owner","sr"].includes(profile.role)){
-    await db.auth.signOut();
-    msg.textContent = "Account profile not found or access denied.";
-    return;
-  }
-
-  currentRole = profile.role;
-  document.getElementById("loginPage").classList.add("hidden");
-  document.getElementById("logoutBtn").classList.remove("hidden");
-  document.getElementById("welcome").textContent = "Welcome " + profile.full_name;
-  document.getElementById("roleText").textContent = "Account Type: " + currentRole.toUpperCase();
-  document.getElementById("addProductPanel").classList.toggle("hidden",currentRole!=="owner");
-  document.getElementById("actionHeading").classList.toggle("hidden",currentRole!=="owner");
-  const {data:groupData,error:groupError}=await db.from("product_groups").select("*").order("id");
-  if(groupError){msg.textContent="Could not load groups: "+groupError.message;await db.auth.signOut();return;}
-  groups=groupData||[]; renderLanding(); showPage("dashboardHome");
-}
-
-async function logout(){
-  await db.auth.signOut();
-  location.reload();
-}
-
-function openProducts(){
-  document.getElementById("productsPage").querySelector("h2").textContent="Product & Stock Management";
-  document.getElementById("groupFilter").classList.remove("hidden");
-  document.getElementById("groupFilter").value="all";
-  showPage("productsPage"); loadProducts();
-}
-
+async function openProducts(){showPage("productsPage");await loadProducts()}
 async function loadProducts(){
-  const msg = document.getElementById("productMessage");
-  msg.textContent = "Loading products...";
-
-  const [productResult,groupResult] = await Promise.all([
-    db.from("products").select("*").order("product_name"),
-    db.from("product_groups").select("*").order("id")
-  ]);
-
-  if(productResult.error){msg.textContent = "Error: " + productResult.error.message;return;}
-  if(groupResult.error){msg.textContent = "Error: " + groupResult.error.message;return;}
-
-  products = productResult.data || [];
-  groups = groupResult.data || [];
-
-  const groupFilter = document.getElementById("groupFilter");
-  groupFilter.innerHTML = '<option value="all">All Groups</option>';
-  const newGroup = document.getElementById("newProductGroup");
-  newGroup.innerHTML = "";
-
-  groups.forEach(g=>{
-    const name = g.name || g.group_name || ("Group " + g.id);
-    groupFilter.innerHTML += `<option value="${g.id}">${escapeHTML(name)}</option>`;
-    newGroup.innerHTML += `<option value="${g.id}">${escapeHTML(name)}</option>`;
-  });
-
-  msg.textContent = "Total Products: " + products.length;
-  renderProducts();
+ $("productMessage").textContent="Loading products...";
+ const [pr,gr]=await Promise.all([db.from("products").select("*").order("product_name"),db.from("product_groups").select("*").order("id")]);
+ if(pr.error||gr.error){$("productMessage").textContent=(pr.error||gr.error).message;return}
+ products=pr.data||[];groups=gr.data||[];
+ $("groupFilter").innerHTML='<option value="all">All Groups</option>';$("newProductGroup").innerHTML="";
+ groups.forEach(g=>{let n=g.name||g.group_name||"Group";$("groupFilter").innerHTML+=`<option value="${g.id}">${escapeHTML(n)}</option>`;$("newProductGroup").innerHTML+=`<option value="${g.id}">${escapeHTML(n)}</option>`});
+ $("productMessage").textContent="Total Products: "+products.length;renderProducts();
 }
-
 function renderProducts(){
-  const search = document.getElementById("searchBox").value.toLowerCase();
-  const selectedGroup = document.getElementById("groupFilter").value;
-  const tbody = document.getElementById("productRows");
-  tbody.innerHTML = "";
-
-  const filtered = products.filter(p=>{
-    const matchesName = (p.product_name || "").toLowerCase().includes(search);
-    const matchesGroup = selectedGroup === "all" || String(p.group_id) === selectedGroup;
-    return matchesName && matchesGroup;
-  });
-
-  filtered.forEach(p=>{
-    const group = groups.find(g=>String(g.id) === String(p.group_id));
-    const groupName = group ? (group.name || group.group_name || "Group") : "Unknown";
-    const tr = document.createElement("tr");
-
-    if(currentRole === "owner"){
-      tr.innerHTML = `
-        <td>${escapeHTML(p.product_name)}</td>
-        <td>${escapeHTML(groupName)}</td>
-        <td><input id="stock-${p.id}" type="number" step="0.01" value="${p.stock ?? 0}" style="width:90px"></td>
-        <td><input id="rate-${p.id}" type="number" step="0.01" value="${p.rate ?? 0}" style="width:90px"></td>
-        <td><button onclick="updateProduct(${p.id})">Save</button></td>`;
-    }else{
-      tr.innerHTML = `
-        <td>${escapeHTML(p.product_name)}</td>
-        <td>${escapeHTML(groupName)}</td>
-        <td>${p.stock ?? 0}</td>
-        <td>${p.rate ?? 0}</td>`;
-    }
-    tbody.appendChild(tr);
-  });
-
-  if(filtered.length === 0){
-    tbody.innerHTML = '<tr><td colspan="5">No products found.</td></tr>';
-  }
+ const q=$("searchBox").value.toLowerCase(),f=$("groupFilter").value;
+ let list=products.filter(p=>(p.product_name||"").toLowerCase().includes(q)&&(f==="all"||String(p.group_id)===f));
+ $("productRows").innerHTML=list.map(p=>{let g=groups.find(x=>String(x.id)===String(p.group_id));let gn=g?(g.name||g.group_name):"";
+ if(currentRole==="owner")return `<tr><td>${escapeHTML(p.product_name)}</td><td>${escapeHTML(gn)}</td><td><input id="stock-${p.id}" type="number" step=".01" value="${p.stock??0}"></td><td><input id="rate-${p.id}" type="number" step=".01" value="${p.rate??0}"></td><td><button onclick="updateProduct(${p.id})">Save</button></td></tr>`;
+ return `<tr><td>${escapeHTML(p.product_name)}</td><td>${escapeHTML(gn)}</td><td>${p.stock??0}</td><td>${p.rate??0}</td></tr>`}).join("")||"<tr><td colspan='5'>No products found.</td></tr>";
 }
-
 async function updateProduct(id){
-  const stock = Number(document.getElementById("stock-"+id).value);
-  const rate = Number(document.getElementById("rate-"+id).value);
-  if(!Number.isFinite(stock) || !Number.isFinite(rate) || stock < 0 || rate < 0){
-    alert("Enter valid stock and rate.");
-    return;
-  }
-
-  const {error} = await db.from("products").update({stock,rate}).eq("id",id);
-  if(error){alert("Update failed: " + error.message);return;}
-  alert("Product updated successfully.");
-  loadProducts();
+ let stock=Number($("stock-"+id).value),rate=Number($("rate-"+id).value);
+ if(!Number.isFinite(stock)||!Number.isFinite(rate)||stock<0||rate<0){alert("Enter valid stock and rate.");return}
+ const {error}=await db.from("products").update({stock,rate}).eq("id",id);
+ if(error){alert("Update failed: "+error.message);return}alert("Product updated.");loadProducts();
 }
-
 async function addProduct(){
-  const product_name = document.getElementById("newProductName").value.trim();
-  const group_id = Number(document.getElementById("newProductGroup").value);
-  const stock = Number(document.getElementById("newProductStock").value);
-  const rate = Number(document.getElementById("newProductRate").value);
-  const unit = document.getElementById("newProductUnit").value.trim() || "pcs";
-
-  if(!product_name){alert("Enter product name.");return;}
-  if(!Number.isFinite(stock) || !Number.isFinite(rate) || stock < 0 || rate < 0){
-    alert("Enter valid stock and rate.");return;
-  }
-
-  const {error} = await db.from("products").insert({
-    product_name,group_id,stock,rate,unit,is_active:true
-  });
-
-  if(error){alert("Could not add product: " + error.message);return;}
-  alert("Product added successfully.");
-  document.getElementById("newProductName").value = "";
-  loadProducts();
+ let product_name=$("newProductName").value.trim(),group_id=Number($("newProductGroup").value),stock=Number($("newProductStock").value),rate=Number($("newProductRate").value),unit=$("newProductUnit").value.trim()||"pcs";
+ if(!product_name||!group_id||stock<0||rate<0||!Number.isFinite(stock)||!Number.isFinite(rate)){alert("Check product details.");return}
+ const {error}=await db.from("products").insert({product_name,group_id,stock,rate,unit,is_active:true});
+ if(error){alert(error.message);return} $("newProductName").value="";alert("Product added.");loadProducts();
 }
-
-function comingSoon(name){
-  alert(name + " page will be added in the next development step.");
+async function openHistory(){showPage("historyPage");$("historyGroup").innerHTML='<option value="all">All Groups</option>'+groups.map(g=>`<option value="${g.id}">${escapeHTML(g.name||g.group_name||"Group")}</option>`).join("");await loadHistory()}
+async function loadHistory(){
+ $("historyMessage").textContent="Loading history...";
+ let q=db.from("stock_movements").select("*, products(product_name,unit)").order("movement_date",{ascending:false});
+ if($("historyGroup").value!=="all")q=q.eq("group_id",Number($("historyGroup").value));
+ const {data,error}=await q;if(error){$("historyMessage").textContent=error.message;return}
+ movementRows=data||[];$("historyMessage").textContent="Records: "+movementRows.length;renderHistory();
 }
-
-function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
+function renderHistory(){
+ let from=$("historyFrom").value,to=$("historyTo").value,type=$("historyType").value;
+ let rows=movementRows.filter(r=>(!from||r.movement_date>=from)&&(!to||r.movement_date<=to)&&(type==="all"||r.movement_type===type));
+ $("historyRows").innerHTML=rows.map(r=>{let g=groups.find(x=>String(x.id)===String(r.group_id));return `<tr><td>${escapeHTML(r.movement_date)}</td><td>${escapeHTML(g?.name||g?.group_name||"")}</td><td>${escapeHTML(r.products?.product_name||"")}</td><td>${escapeHTML(r.movement_type)}</td><td>${Number(r.quantity||0)}</td><td>${money(r.rate)}</td><td>${money(Number(r.quantity||0)*Number(r.rate||0))}</td><td>${escapeHTML(r.notes||"")}</td></tr>`}).join("")||"<tr><td colspan='8'>No records found.</td></tr>";
 }
-
-db.auth.getSession().then(async ({data})=>{
-  if(data.session){
-    currentUser=data.session.user;
-    const {data:profile,error}=await db.from("profiles").select("full_name,role").eq("id",currentUser.id).single();
-    if(!error&&profile&&["owner","sr"].includes(profile.role)){
-      currentRole=profile.role;
-      document.getElementById("loginPage").classList.add("hidden");
-      document.getElementById("logoutBtn").classList.remove("hidden");
-      document.getElementById("welcome").textContent="Welcome "+profile.full_name;
-      document.getElementById("roleText").textContent="Account Type: "+currentRole.toUpperCase();
-      document.getElementById("addProductPanel").classList.toggle("hidden",currentRole!=="owner");
-      document.getElementById("actionHeading").classList.toggle("hidden",currentRole!=="owner");
-      const {data:groupData}=await db.from("product_groups").select("*").order("id");
-      groups=groupData||[];renderLanding();showPage("dashboardHome");
-    }
-  }
-});
+db.auth.getSession().then(async({data})=>{if(data.session){currentUser=data.session.user;await loadProfile()}});
 </script>
 </body>
 </html>
