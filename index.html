@@ -3,11 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>VAI VAI TRADERS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--green:#075b35;--green2:#087943;--bg:#f3f6f3;--ink:#203329;--muted:#6a7b70;--line:#dfe8e1;--red:#b83232}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px "Noto Sans Bengali","Hind Siliguri",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px "Noto Sans Bengali","Hind Siliguri","SolaimanLipi",sans-serif}
 header{background:var(--green);color:white;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
 header h1{font-size:20px;margin:0;letter-spacing:.5px}.wrap{max-width:1200px;margin:22px auto;padding:0 15px}
 .hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.login{max-width:390px;margin:65px auto;background:white;padding:25px;border-radius:14px;box-shadow:0 5px 24px #173d2818}
@@ -16,6 +19,7 @@ textarea{min-height:70px}label{font-size:13px;font-weight:bold;color:#40574a}
 button{border:0;background:var(--green2);color:white;padding:10px 14px;border-radius:7px;font-weight:bold;cursor:pointer}
 button.secondary{background:#586b60}button.danger{background:var(--red)}button.light{background:#e6f0e8;color:var(--green)}
 button:disabled{opacity:.5;cursor:not-allowed}
+.back-arrow{display:inline-flex;align-items:center;gap:7px}.back-arrow .arrow-mark{display:inline-block;width:11px;height:11px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:3px}
 .topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
 .card{background:white;padding:20px;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px #173d2808;cursor:pointer;min-height:105px}
@@ -48,7 +52,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 
 <div id="contentPage" class="hidden">
-<div class="topline"><div><button class="secondary" onclick="goHome()">\u2190 Home</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
+<div class="topline"><div><button class="secondary back-arrow" onclick="goHome()"><span class="arrow-mark" aria-hidden="true"></span><span>Home</span></button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
 <div id="pageBody"></div>
 </div>
 </main>
@@ -61,7 +65,7 @@ let user=null, profile=null, groups=[], products=[], members=[], movements=[], d
 let activeGroup=null, activeMember=null;
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
-const money=n=>"\u09F3 "+Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>"à§³ "+Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=n=>Number(n||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const owner=()=>profile?.role==="owner";
