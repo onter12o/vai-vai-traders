@@ -14,7 +14,7 @@ input,select{padding:10px;border:1px solid #cbd5ce;border-radius:6px;width:100%;
 label{font-weight:bold;font-size:13px}.login{max-width:380px;margin:70px auto;background:white;padding:25px;border-radius:12px;box-shadow:0 4px 18px #0001}
 .container{max-width:1150px;margin:25px auto;padding:0 15px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
 .card{background:white;padding:22px;border-radius:10px;box-shadow:0 2px 9px #0001;cursor:pointer}.card:hover{background:#e8f4ec}
-.card h3{margin:0;color:#087943}.panel{background:white;padding:18px;border-radius:10px;margin-top:16px;box-shadow:0 2px 9px #0001}
+.card h3{margin:0;color:#087943}.folder-image{width:100%;height:145px;object-fit:contain;border-radius:8px;margin-bottom:12px;background:#ffffff;display:block}.panel{background:white;padding:18px;border-radius:10px;margin-top:16px;box-shadow:0 2px 9px #0001}
 .toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}table{width:100%;border-collapse:collapse;margin-top:12px;background:white;min-width:580px}
 th,td{padding:10px;border-bottom:1px solid #e1e8e2;text-align:left}th{background:#e8f1eb}.table-wrap{overflow-x:auto}.hidden{display:none!important}
 .small{color:#607268;font-size:13px}#message{margin:12px 0;color:#087943}
@@ -76,7 +76,7 @@ th,td{padding:10px;border-bottom:1px solid #e1e8e2;text-align:left}th{background
 <div><label>Opening Stock</label><input id="newProductStock" type="number" step="0.01" value="0"></div>
 <div><label>Rate</label><input id="newProductRate" type="number" step="0.01" value="0"></div>
 <div><label>Unit</label><input id="newProductUnit" value="pcs"></div></div><button onclick="addProduct()">Save Product</button></div>
-<div class="panel"><div class="toolbar"><input id="searchBox" placeholder="Search product..." oninput="renderProducts()"><select id="groupFilter" onchange="renderProducts"><option value="all">All Groups</option></select></div>
+<div class="panel"><div class="toolbar"><input id="searchBox" placeholder="Search product..." oninput="renderProducts()"><select id="groupFilter" onchange="renderProducts()"><option value="all">All Groups</option></select></div>
 <p id="productMessage" class="small"></p><div class="table-wrap"><table><thead><tr><th>Product</th><th>Group</th><th>Stock</th><th>Rate</th><th>Action</th></tr></thead><tbody id="productRows"></tbody></table></div></div>
 </div>
 
@@ -103,9 +103,17 @@ function showPage(page){["dashboard","groupStockPage","productsPage","historyPag
 function renderLanding(){
  const area=$("landingCards");area.innerHTML="";
  const order={"choco choco":0,"chocochoco":0,"dal":1,"lacchi":2,"lacci":2};
+ const groupPhotos={
+  "choco choco":"https://www.pranfoods.net/storage/products/1fdb5d17-5cbb-4745-9b9c-268e57c89e2c.png",
+  "chocochoco":"https://www.pranfoods.net/storage/products/1fdb5d17-5cbb-4745-9b9c-268e57c89e2c.png",
+  "dal":"https://www.pranfoods.net/storage/products/13bbefde-bae8-4d4c-8df2-6da31b7ea856.png",
+  "lacchi":"https://www.pranfoods.net/storage/products/e07fa189-139c-46f7-a703-6a4278819b72.jpeg",
+  "lacci":"https://www.pranfoods.net/storage/products/e07fa189-139c-46f7-a703-6a4278819b72.jpeg"
+ };
  [...groups].sort((a,b)=>{let x=(a.name||a.group_name||"").toLowerCase(),y=(b.name||b.group_name||"").toLowerCase();return(order[x]??99)-(order[y]??99)}).forEach(g=>{
  let n=g.name||g.group_name||("Group "+g.id);let card=document.createElement("div");card.className="card";
- card.innerHTML=`<h3>ðŸ“ ${escapeHTML(n)}</h3><p class="small">Open group products and stock</p>`;card.onclick=()=>openGroup(g.id,n);area.appendChild(card);
+ let key=n.toLowerCase().trim(),photo=groupPhotos[key];
+ card.innerHTML=`${photo?`<img class="folder-image" src="${photo}" alt="${escapeHTML(n)}" loading="lazy" onerror="this.style.display='none'">`:''}<h3>ðŸ“ ${escapeHTML(n)}</h3><p class="small">Open group products and stock</p>`;card.onclick=()=>openGroup(g.id,n);area.appendChild(card);
  });
  [["SR","SR information and reports"],["DSR","DSR information and reports"]].forEach(([n,d])=>{let c=document.createElement("div");c.className="card";c.innerHTML=`<h3>ðŸ“ ${n}</h3><p class="small">${d}</p>`;c.onclick=()=>alert(n+" reports will be connected in the next phase.");area.appendChild(c)});
  if(currentRole==="owner"){let c=document.createElement("div");c.className="card";c.innerHTML="<h3>ðŸ’° Cash</h3><p class='small'>Owner-only cash records</p>";c.onclick=()=>alert("Cash management will be connected in the next phase.");area.appendChild(c)}
