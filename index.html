@@ -55,7 +55,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 
 <div id="contentPage" class="hidden">
-<div class="topline"><div><button class="secondary" onclick="goHome()">â† Back</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
+<div class="topline"><div><button class="secondary" onclick="goHome()">&#8592; Back</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
 <div id="pageBody"></div>
 </div>
 </main>
@@ -169,7 +169,7 @@ function groupPage(title,html){
  if(bar)bar.classList.add("hidden");
 }
 function groupHeader(title,back="openGroup()"){
- return `<div class="topline group-page-head"><div><button class="secondary" onclick="${back}">â† Back</button><h2 style="display:inline-block;margin:0 0 0 12px">${esc(title)}</h2></div></div>`;
+ return `<div class="topline group-page-head"><div><button class="secondary" onclick="${back}">&#8592; Back</button><h2 style="display:inline-block;margin:0 0 0 12px">${esc(title)}</h2></div></div>`;
 }
 function groupProducts(){return products.filter(p=>String(p.group_id)===String(activeGroup?.id)&&p.is_active!==false);}
 function groupRate(id){return num(products.find(p=>String(p.id)===String(id))?.rate);}
@@ -189,7 +189,7 @@ function groupSummaryData(){
  // Undelivered is the part of delivery not yet accounted for as sale, good return or damage.
  const undeliveredRows=todayRows.map(x=>({...x,undelivered:Math.max(0,num(x.delivery_out)-num(x.sales_qty)-num(x.return_good)-num(x.damage_qty))})).filter(x=>x.undelivered>0);
  const undeliveredQty=undeliveredRows.reduce((s,x)=>s+x.undelivered,0),undeliveredAmount=undeliveredRows.reduce((s,x)=>s+x.undelivered*groupRate(x.product_id),0);
- return {ps,floor,damageRows,damageQty,damageAmount,todayRows,deliveryQty,deliveryAmount,srDue,undeliveredRows,undeliveredQty,undeliveredAmount,total:floor+damageAmount+undeliveredAmount+deliveryAmount};
+ return {ps,floor,damageRows,damageQty,damageAmount,todayRows,deliveryQty,deliveryAmount,srDue,undeliveredRows,undeliveredQty,undeliveredAmount,total:floor+damageAmount+undeliveredAmount+srDue+deliveryAmount};
 }
 function openGroup(){
  if(!activeGroup)return;
@@ -202,7 +202,7 @@ function openGroup(){
  <button class="summary-row" onclick="undeliveredView()"><span>Undelivered</span><b>${money(d.undeliveredAmount)}</b></button>
  <button class="summary-row" onclick="srDueView()"><span>SR Due</span><b>${money(d.srDue)}</b></button>
  <button class="summary-row" onclick="todayDeliveryView()"><span>Today's Delivery</span><b>${money(d.deliveryAmount)}</b></button>
- </div><div class="total-box panel"><span>TOTAL STOCK AMOUNT</span><strong>${money(d.total)}</strong><small class="muted">Floor + Damage + Undelivered + Today's Delivery</small></div></div>
+ </div><div class="total-box panel"><span>TOTAL STOCK AMOUNT</span><strong>${money(d.total)}</strong><small class="muted">Floor + Damage + Undelivered + SR Due + Today's Delivery</small></div></div>
  <div class="panel"><h3>FLOOR STOCK</h3>${floorStockTable(d.ps)}</div>`);
 }
 function floorStockTable(rows){return `<div class="tablewrap"><table><thead><tr><th>Product</th><th>Stock</th><th>Unit</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.product_name)}</td><td>${num(p.stock)}</td><td>${esc(p.unit||"pcs")}</td><td>${money(p.rate)}</td><td>${money(num(p.stock)*num(p.rate))}</td></tr>`).join("")||"<tr><td colspan=5>No floor stock.</td></tr>"}</tbody></table></div>`;}
