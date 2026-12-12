@@ -103,7 +103,8 @@ async function refreshAll(){
    db.from("daily_records").select("*").order("record_date",{ascending:false}).limit(1500)
   ]);
   for(const x of [g,p,m,d])if(x.error)throw x.error;
-  groups=g.data||[];products=p.data||[];members=m.data||[];daily=d.data||[];\n   await loadMovements();
+  groups=g.data||[];products=p.data||[];members=m.data||[];daily=d.data||[];
+   await loadMovements();
   renderHome();
  }catch(e){alert("Could not load data: "+e.message);}
 }
