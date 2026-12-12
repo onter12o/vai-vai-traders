@@ -205,7 +205,7 @@ function openGroup(){
  </div><div class="total-box panel"><span>TOTAL STOCK AMOUNT</span><strong>${money(d.total)}</strong><small class="muted">Floor + Damage + Undelivered + SR Due + Today's Delivery</small></div></div>
  <div class="panel"><h3>FLOOR STOCK</h3>${floorStockTable(d.ps)}</div>`);
 }
-function floorStockTable(rows){return `<div class="tablewrap"><table><thead><tr><th>Product</th><th>Stock</th><th>Unit</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.product_name)}</td><td>${num(p.stock)}</td><td>${esc(p.unit||"pcs")}</td><td>${money(p.rate)}</td><td>${money(num(p.stock)*num(p.rate))}</td></tr>`).join("")||"<tr><td colspan=5>No floor stock.</td></tr>"}</tbody></table></div>`;}
+function floorStockTable(rows){return `<div class="tablewrap"><table><thead><tr><th>Product</th><th>Stock</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.product_name)}</td><td>${num(p.stock)}</td><td>${money(p.rate)}</td><td>${money(num(p.stock)*num(p.rate))}</td></tr>`).join("")||"<tr><td colspan=4>No floor stock.</td></tr>"}</tbody></table></div>`;}
 function stockView(){const rows=groupProducts(),amount=rows.reduce((s,p)=>s+num(p.stock)*num(p.rate),0);groupPage("Floor Stock",`${groupHeader("Floor Stock")}<div class="panel"><div class="stat">TOTAL FLOOR STOCK AMOUNT<b>${money(amount)}</b></div>${floorStockTable(rows)}</div>`);}
 function damageView(){
  const detail=groupDamageRows(),totals={};detail.forEach(x=>{const k=String(x.product_id);totals[k]=(totals[k]||0)+x.quantity;});
