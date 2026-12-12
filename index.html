@@ -234,20 +234,21 @@ async function saveProduct(id){const stock=num($("ps"+id).value),rate=num($("pr"
 async function archiveProduct(id){if(!confirm("Archive this product? It will be hidden but its history remains."))return;const r=await db.from("products").update({is_active:false}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openProductAdmin();}
 function openStockEntry(){
  const active=products.filter(p=>p.is_active!==false);
- page("Stock In / Adjustment",`<div class="panel"><label>Group</label><select id="sGroup" onchange="stockProductOptions()">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><label>Product</label><select id="sProduct"></select><div class="grid2"><div><label>Movement</label><select id="sType"><option value="stock_in">Stock In</option><option value="stock_adjustment">Stock Adjustment</option><option value="damaged">Damage</option></select></div><div><label>Quantity</label><input id="sQty" type="number" min=".01" step=".01"></div></div><div class="grid2"><div><label>Rate</label><input id="sRate" type="number" min="0" step=".01" value="0"></div><div><label>Date</label><input id="sDate" type="date" value="${today()}"></div></div><label>Notes</label><textarea id="sNotes"></textarea><button onclick="saveStockMovement()">Save Movement</button><p id="stockMsg" class="msg"></p></div>`);
+ page("Stock In / Stock Out",`<div class="panel"><label>Group</label><select id="sGroup" onchange="stockProductOptions()">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><label>Product</label><select id="sProduct"></select><div class="grid2"><div><label>Movement</label><select id="sType"><option value="stock_in">Stock In</option><option value="stock_out">Stock Out</option><option value="damaged">Damage</option></select></div><div><label>Quantity</label><input id="sQty" type="number" min=".01" step=".01"></div></div><div class="grid2"><div><label>Rate</label><input id="sRate" type="number" min="0" step=".01" value="0"></div><div><label>Date</label><input id="sDate" type="date" value="${today()}"></div></div><label>Notes</label><textarea id="sNotes"></textarea><button onclick="saveStockMovement()">Save Movement</button><p id="stockMsg" class="msg"></p></div>`);
  stockProductOptions();
 }
 function stockProductOptions(){const gid=$("sGroup").value;const list=products.filter(p=>String(p.group_id)===gid&&p.is_active!==false);$("sProduct").innerHTML=list.map(p=>`<option value="${p.id}">${esc(p.product_name)}</option>`).join("");$("sRate").value=list[0]?.rate||0;}
 async function saveStockMovement(){
  const product_id=num($("sProduct").value),p=products.find(x=>x.id===product_id),movement_type=$("sType").value,quantity=num($("sQty").value),rate=num($("sRate").value),movement_date=$("sDate").value,notes=$("sNotes").value.trim();
  if(!p||quantity<=0||rate<0||!movement_date)return msg("stockMsg","Enter valid details.",true);
+ if(movement_type==="stock_out"&&quantity>num(p.stock))return msg("stockMsg",`Not enough stock. Current stock: ${num(p.stock)}.`,true);
  const payload={group_id:p.group_id,product_id,movement_type,quantity,rate,movement_date,notes};
  const r=await db.from("stock_movements").insert(payload);if(r.error)return msg("stockMsg",r.error.message,true);
  // Keep the product stock column in sync with the movement entry.
- const next=movement_type==="stock_in"?num(p.stock)+quantity:movement_type==="damaged"?Math.max(0,num(p.stock)-quantity):num(p.stock)+quantity;
+ const next=movement_type==="stock_in"?num(p.stock)+quantity:(movement_type==="stock_out"||movement_type==="damaged")?num(p.stock)-quantity:num(p.stock);
  const u=await db.from("products").update({stock:next}).eq("id",product_id);
  if(u.error)return msg("stockMsg","Movement saved but product stock update failed: "+u.error.message,true);
- msg("stockMsg","Saved successfully. Floor stock updated.");await refreshAll();
+ msg("stockMsg",movement_type==="stock_out"?"Stock Out saved. Floor stock reduced.":"Saved successfully. Floor stock updated.");await refreshAll();
 }
 function openSalesEntry(){
  const people=members.filter(m=>m.is_active!==false);
