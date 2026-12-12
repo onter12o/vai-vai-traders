@@ -29,17 +29,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 @media(max-width:650px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:15px;min-height:95px}.grid2,.grid3,.toolbar{grid-template-columns:1fr}header h1{font-size:17px}.panel{padding:13px}}
 
-/* SR pages only */
-.sr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
-.sr-tile{background:#fff;border:1px solid var(--line);border-radius:13px;padding:20px;min-height:112px;cursor:pointer;box-shadow:0 2px 8px #173d2808}
-.sr-tile h3{margin:0;color:var(--green);font-size:19px}.sr-tile p{margin:8px 0 0;color:var(--muted);font-size:13px}
-.sr-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 18px}
-.sr-person h2{margin:0;color:var(--green);font-size:25px}.sr-person p{margin:5px 0 0;color:var(--muted);font-size:14px}
-.sr-due{background:#dff1df;border-radius:10px;padding:12px 16px;min-width:135px;text-align:center;color:#245c31;font-weight:bold}
-.sr-due b{display:block;font-size:21px;margin-top:5px}
-.sr-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.sr-metric{border-radius:11px;padding:17px;color:white;min-height:105px}.sr-metric span{font-size:13px;font-weight:bold;letter-spacing:.3px}.sr-metric b{display:block;font-size:23px;margin-top:12px}.sr-today{background:#087943}.sr-month{background:#2467a5}
-@media(max-width:650px){.sr-list{gap:9px}.sr-tile{padding:15px;min-height:96px}.sr-top{align-items:flex-start}.sr-due{min-width:112px;padding:10px}.sr-metrics{gap:9px}.sr-metric{padding:13px}.sr-metric b{font-size:19px}}
+.sr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.sr-tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;cursor:pointer;box-shadow:0 2px 8px #173d2808}.sr-tile h3{margin:0;color:var(--green);font-size:20px}.sr-tile p{margin:7px 0 0;color:var(--muted)}.sr-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}.sr-person h2{margin:0;color:var(--green);font-size:27px}.sr-person p{margin:5px 0;color:var(--muted)}.sr-due{background:#dff2e4;color:#174b2d;padding:14px 20px;border-radius:10px;min-width:130px}.sr-due b{display:block;font-size:21px;margin-top:5px}.sr-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.sr-metric{padding:20px;border-radius:12px;color:white}.sr-metric span{font-size:13px;font-weight:bold}.sr-metric b{display:block;font-size:24px;margin-top:8px}.sr-today{background:#087943}.sr-month{background:#2464a5}@media(max-width:650px){.sr-list{gap:9px}.sr-tile{padding:15px}.sr-top{align-items:flex-start}.sr-metrics{gap:9px}.sr-metric{padding:14px}.sr-metric b{font-size:19px}}
 </style>
 </head>
 <body>
@@ -73,7 +63,7 @@ let user=null, profile=null, groups=[], products=[], members=[], movements=[], d
 let activeGroup=null, activeMember=null;
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
-const money=n=>Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=n=>"à§³ "+Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=n=>Number(n||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const owner=()=>profile?.role==="owner";
@@ -206,29 +196,33 @@ async function saveDailyRecord(){
 }
 async function openTeam(name){
  const kind=String(name||"").trim().toUpperCase();
- if(kind!=="SR"){
-  const list=members.filter(m=>String(m.member_type||"").trim().toUpperCase()===kind);
-  page(kind+" Members",`<div class="cards">${list.map(m=>`<div class="card" onclick="openMember(${m.id})"><h3>${esc(m.member_name)}</h3><p>${m.is_active===false?"Archived":"Open member records"}</p></div>`).join("")||"<p>No members found.</p>"}</div>`);
+ if(kind!=="SR" && kind!=="DSR") return;
+ const list=(members||[]).filter(m=>String(m.member_type||"").trim().toUpperCase()===kind && m.is_active!==false);
+ if(kind==="SR"){
+  const groupFor=m=>{
+   const n=String(m.member_name||"").trim().toUpperCase();
+   if(n==="SHAHIN")return "CHOCO CHOCO";
+   if(n==="NURNOBI")return "LACCHI";
+   if(n==="ALOMGIR"||n==="ELAHI")return "DAL";
+   return m.group_id?groupName(m.group_id):"SR";
+  };
+  page("SR",`<div class="sr-list">${list.map(m=>`<div class="sr-tile" onclick="openMember(${JSON.stringify(m.id)})"><h3>${esc(m.member_name)}</h3><p>${esc(groupFor(m))}</p></div>`).join("")||`<div class="panel"><b>No active SR found.</b><p class="muted">Team Management-à¦ à¦—à¦¿à§Ÿà§‡ à¦¸à¦¦à¦¸à§à¦¯à¦¦à§‡à¦° Type = SR à¦†à¦›à§‡ à¦•à¦¿ à¦¨à¦¾ à¦¦à§‡à¦–à§‹à¥¤</p><button onclick="openTeamAdmin()">Open Team Management</button></div>`}</div>`);
   return;
  }
- const preferred=["SHAHIN","NURNOBI","ALOMGIR","ELAHI"];
- const list=members.filter(m=>String(m.member_type||"").trim().toUpperCase()==="SR"&&m.is_active!==false);
- list.sort((a,b)=>{const ai=preferred.indexOf(String(a.member_name||"").trim().toUpperCase());const bi=preferred.indexOf(String(b.member_name||"").trim().toUpperCase());return (ai<0?99:ai)-(bi<0?99:bi);});
- const groupFor=m=>{const n=String(m.member_name||"").trim().toUpperCase();if(n==="SHAHIN")return "CHOCO CHOCO";if(n==="NURNOBI")return "LACCHI";if(n==="ALOMGIR"||n==="ELAHI")return "DAL";return m.group_id?groupName(m.group_id):"SR";};
- page("SR",`<div class="sr-list">${list.map(m=>`<div class="sr-tile" onclick="openMember(${m.id})"><h3>${esc(m.member_name)}</h3><p>${esc(groupFor(m))}</p></div>`).join("")||"<p>No active SR found. Check Team Management and confirm member type is SR.</p>"}</div>`);
+ page("DSR Members",`<div class="cards">${list.map(m=>`<div class="card" onclick="openMember(${JSON.stringify(m.id)})"><h3>${esc(m.member_name)}</h3><p>Open member records</p></div>`).join("")||"<p>No active DSR found.</p>"}</div>`);
 }
 function openMember(id){
  activeMember=members.find(m=>String(m.id)===String(id));
- if(!activeMember){alert("SR information not found. Please refresh data.");return;}
+ if(!activeMember){page("SR Dashboard",`<div class="panel">SR information not found. <button onclick="openTeam('SR')">Back to SR</button></div>`);return;}
  const rows=daily.filter(x=>String(x.member_id)===String(id));
- const month=today().slice(0,7);
  const rateFor=x=>num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
- const due=rows.reduce((sum,x)=>sum+num(x.sales_qty)*rateFor(x)-num(x.cash_received),0);
- const todayDelivery=rows.filter(x=>x.record_date===today()).reduce((sum,x)=>sum+num(x.delivery_out),0);
- const monthlySales=rows.filter(x=>String(x.record_date||"").startsWith(month)).reduce((sum,x)=>sum+num(x.sales_qty)*rateFor(x),0);
+ const due=rows.reduce((s,x)=>s+num(x.sales_qty)*rateFor(x)-num(x.cash_received),0);
+ const todayDelivery=rows.filter(x=>x.record_date===today()).reduce((s,x)=>s+num(x.delivery_out),0);
+ const month=today().slice(0,7);
+ const monthlySales=rows.filter(x=>String(x.record_date||"").startsWith(month)).reduce((s,x)=>s+num(x.sales_qty)*rateFor(x),0);
  const n=String(activeMember.member_name||"").trim().toUpperCase();
  const srGroup=n==="SHAHIN"?"CHOCO CHOCO":n==="NURNOBI"?"LACCHI":(n==="ALOMGIR"||n==="ELAHI")?"DAL":(activeMember.group_id?groupName(activeMember.group_id):"SR");
- page("SR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>${esc(srGroup)}</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Damage</th><th>Cash</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.return_good)}</td><td>${num(x.sales_qty)}</td><td>${num(x.damage_qty)}</td><td>${money(x.cash_received)}</td></tr>`).join("")||"<tr><td colspan='7'>No sales records found.</td></tr>"}</tbody></table></div></div>`);
+ page("SR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>${esc(srGroup)}</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Damage</th><th>Cash</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name||"")}</td><td>${num(x.delivery_out)}</td><td>${num(x.return_good)}</td><td>${num(x.sales_qty)}</td><td>${num(x.damage_qty)}</td><td>${money(x.cash_received)}</td></tr>`).join("")||"<tr><td colspan='7'>No sales records found.</td></tr>"}</tbody></table></div></div>`);
 }
 function openTeamAdmin(){page("Team Management",`<div class="panel"><label>Member Name</label><input id="mName"><div class="grid2"><div><label>Type</label><select id="mType"><option>SR</option><option>DSR</option></select></div><div><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add Member</button></div><div class="panel"><div id="memberAdmin"></div></div>`);renderMemberAdmin();}
 function renderMemberAdmin(){$("memberAdmin").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Archive</th></tr></thead><tbody>${members.map(m=>`<tr><td>${esc(m.member_name)}</td><td>${esc(m.member_type)}</td><td>${m.is_active===false?"Archived":"Active"}</td><td>${m.is_active===false?"â€”":`<button class="danger" onclick="archiveMember(${m.id})">Archive</button>`}</td></tr>`).join("")}</tbody></table></div>`;}
