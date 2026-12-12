@@ -60,7 +60,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 const SUPABASE_URL="https://pygrqsqzwtoghdskecdl.supabase.co";
 const SUPABASE_KEY="sb_publishable_6rt995LFiqUSKdml1Fwnrg_FI3nI7Bd";
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let user=null, profile=null, groups=[], products=[], members=[], movements=[], daily=[];
+let user=null, profile=null, groups=[], products=[], members=[], movements=[], daily=[], attendance=[];
 let activeGroup=null, activeMember=null;
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
@@ -89,15 +89,18 @@ async function startApp(){
 async function logout(){await db.auth.signOut();location.reload();}
 async function refreshAll(){
  try{
-  const [g,p,m,d]=await Promise.all([
+  const [g,p,m,d,a]=await Promise.all([
    db.from("product_groups").select("*").order("id"),
    db.from("products").select("*").order("product_name"),
    db.from("team_members").select("*").order("id"),
-   db.from("daily_records").select("*").order("record_date",{ascending:false}).limit(1500)
+   db.from("daily_records").select("*").order("record_date",{ascending:false}).limit(1500),
+   db.from("dsr_attendance").select("*").order("attendance_date",{ascending:false}).limit(3000)
   ]);
   for(const x of [g,p,m,d])if(x.error)throw x.error;
   groups=g.data||[];products=p.data||[];members=m.data||[];daily=d.data||[];
+  attendance=a.error?[]:(a.data||[]);
   renderHome();
+  if(a.error)console.warn("DSR attendance could not be loaded:",a.error.message);
  }catch(e){alert("Could not load data: "+e.message);}
 }
 function groupName(id){return groups.find(x=>String(x.id)===String(id))?.group_name||"Unknown";}
