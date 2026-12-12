@@ -30,6 +30,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 @media(max-width:650px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:15px;min-height:95px}.grid2,.grid3,.toolbar{grid-template-columns:1fr}header h1{font-size:17px}.panel{padding:13px}}
 
 .sr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.sr-tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;cursor:pointer;box-shadow:0 2px 8px #173d2808}.sr-tile h3{margin:0;color:var(--green);font-size:20px}.sr-tile p{margin:7px 0 0;color:var(--muted)}.sr-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}.sr-person h2{margin:0;color:var(--green);font-size:27px}.sr-person p{margin:5px 0;color:var(--muted)}.sr-due{background:#dff2e4;color:#174b2d;padding:22px 28px;border-radius:12px;min-width:210px;min-height:100px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:16px;font-weight:700}.sr-due b{display:block;font-size:32px;line-height:1.25;margin-top:9px;font-weight:800}.sr-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.sr-metric{padding:20px;border-radius:12px;color:white}.sr-metric span{font-size:13px;font-weight:bold}.sr-metric b{display:block;font-size:24px;margin-top:8px}.sr-today{background:#087943}.sr-month{background:#2464a5}@media(max-width:650px){.sr-list{gap:9px}.sr-tile{padding:15px}.sr-top{align-items:flex-start}.sr-metrics{gap:9px}.sr-metric{padding:14px}.sr-metric b{font-size:19px}.sr-due{min-width:155px;min-height:88px;padding:17px 20px}.sr-due b{font-size:27px}}
+.present-box{background:#fff;border:1px solid var(--line);border-left:5px solid var(--green2);border-radius:11px;padding:15px 18px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}.present-box span{font-size:13px;font-weight:800;color:var(--muted)}.present-box b{font-size:24px;color:var(--green)}.attendance-pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}.attendance-pill.present{background:#dff2e4;color:#176238}.attendance-pill.absent{background:#fde6e6;color:#a32929}.attendance-pill.unmarked{background:#eef1ef;color:#637168}
 </style>
 </head>
 <body>
@@ -50,7 +51,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 
 <div id="contentPage" class="hidden">
-<div class="topline"><div><button class="secondary" onclick="goHome()">â† Home</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
+<div class="topline"><div><button class="secondary" onclick="goHome()">Ã¢â€ Â Home</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
 <div id="pageBody"></div>
 </div>
 </main>
@@ -63,6 +64,7 @@ let user=null, profile=null, groups=[], products=[], members=[], movements=[], d
 let activeGroup=null, activeMember=null;
 const $=id=>document.getElementById(id);
 const today=()=>new Date().toISOString().slice(0,10);
+const localToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
 const money=n=>Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=n=>Number(n||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -213,10 +215,8 @@ async function openTeam(name){
 }
 function openMember(id){
  activeMember=members.find(m=>String(m.id)===String(id));
- if(!activeMember){page("Member Dashboard",`<div class="panel">Member information not found. <button onclick="openTeam('DSR')">Back to DSR</button></div>`);return;}
+ if(!activeMember){page("Member Dashboard",`<div class="panel">Member information not found. <button onclick="openTeam('SR')">Back</button></div>`);return;}
  const isDSR=String(activeMember.member_type||"").trim().toUpperCase()==="DSR";
- const dashboardTitle=isDSR?"DSR Dashboard":"SR Dashboard";
- const memberTypeLabel=isDSR?"DSR":"SR";
  const rows=daily.filter(x=>String(x.member_id)===String(id));
  const rateFor=x=>num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
  const due=rows.reduce((s,x)=>s+num(x.sales_qty)*rateFor(x)-num(x.cash_received),0);
@@ -225,10 +225,43 @@ function openMember(id){
  const monthlySales=rows.filter(x=>String(x.record_date||"").startsWith(month)).reduce((s,x)=>s+num(x.sales_qty)*rateFor(x),0);
  const n=String(activeMember.member_name||"").trim().toUpperCase();
  const srGroup=n==="SHAHIN"?"CHOCO CHOCO":n==="NURNOBI"?"LACCHI":(n==="ALOMGIR"||n==="ELAHI")?"DAL":(activeMember.group_id?groupName(activeMember.group_id):"SR");
- const subtitle=isDSR?memberTypeLabel:srGroup;
- page(dashboardTitle,`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>${esc(subtitle)}</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th></tr></thead><tbody>${rows.map(x=>{const sale=num(x.sales_qty)*rateFor(x);const cash=num(x.cash_received);return `<tr><td>${esc(x.record_date)}</td><td>${money(cash)}</td><td>${money(sale-cash)}</td></tr>`}).join("")||"<tr><td colspan='3'>No cash records found.</td></tr>"}</tbody></table></div></div>`);
+
+ if(isDSR){
+  const attendanceMonth=localToday().slice(0,7);
+  const monthStart=attendanceMonth+"-01";
+  const attendanceToday=localToday();
+  const monthAttendance=attendance.filter(a=>String(a.member_id)===String(id)&&a.attendance_date>=monthStart&&a.attendance_date<=attendanceToday);
+  const presentDays=monthAttendance.filter(a=>a.status==="Present").length;
+  const attendanceByDate=new Map(attendance.filter(a=>String(a.member_id)===String(id)).map(a=>[a.attendance_date,a.status]));
+  const byDate=new Map();
+  rows.forEach(x=>{
+   const d=x.record_date;
+   if(!byDate.has(d))byDate.set(d,{date:d,cash:0,due:0});
+   const item=byDate.get(d);item.cash+=num(x.cash_received);item.due+=num(x.sales_qty)*rateFor(x)-num(x.cash_received);
+  });
+  attendance.filter(a=>String(a.member_id)===String(id)).forEach(a=>{
+   if(!byDate.has(a.attendance_date))byDate.set(a.attendance_date,{date:a.attendance_date,cash:0,due:0});
+  });
+  const dateRows=[...byDate.values()].sort((a,b)=>b.date.localeCompare(a.date));
+  const attendanceRows=dateRows.map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.cash)}</td><td>${money(x.due)}</td><td><span class="attendance-pill ${attendanceByDate.get(x.date)==="Present"?"present":attendanceByDate.get(x.date)==="Absent"?"absent":"unmarked"}">${esc(attendanceByDate.get(x.date)||"Not marked")}</span></td></tr>`).join("");
+  const ownerControl=owner()?`<div class="panel"><div class="topline"><div><b>Mark Attendance</b><p class="muted">Select a date and mark Present or Absent.</p></div><input id="attendanceDate" type="date" value="${localToday()}" max="${localToday()}" style="max-width:190px"></div><div class="actions"><button onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Present')">Present</button><button class="danger" onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Absent')">Absent</button></div><p id="attendanceMsg" class="msg"></p></div>`:"";
+  page("DSR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>DSR</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="present-box"><span>PRESENT</span><b>${presentDays} Days</b></div>${ownerControl}<div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>ATTENDANCE</th></tr></thead><tbody>${attendanceRows||"<tr><td colspan='4'>No records found.</td></tr>"}</tbody></table></div></div>`);
+  return;
+ }
+
+ page("SR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>${esc(srGroup)}</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th></tr></thead><tbody>${rows.map(x=>{const sale=num(x.sales_qty)*rateFor(x);const cash=num(x.cash_received);return `<tr><td>${esc(x.record_date)}</td><td>${money(cash)}</td><td>${money(sale-cash)}</td></tr>`}).join("")||"<tr><td colspan='3'>No cash records found.</td></tr>"}</tbody></table></div></div>`);
 }
-function openTeamAdmin(){page("Team Management",`<div class="panel"><label>Member Name</label><input id="mName"><div class="grid2"><div><label>Type</label><select id="mType"><option>SR</option><option>DSR</option></select></div><div><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add Member</button></div><div class="panel"><div id="memberAdmin"></div></div>`);renderMemberAdmin();}
+async function saveDSRAttendance(memberId,status){
+ if(!owner())return alert("Only Owner can mark attendance.");
+ const attendance_date=$("attendanceDate")?.value;
+ if(!attendance_date||attendance_date>localToday())return msg("attendanceMsg","Please select a valid date.",true);
+ const r=await db.from("dsr_attendance").upsert({member_id:memberId,attendance_date,status,marked_by:user.id},{onConflict:"member_id,attendance_date"});
+ if(r.error)return msg("attendanceMsg",r.error.message,true);
+ const a=await db.from("dsr_attendance").select("*").order("attendance_date",{ascending:false}).limit(3000);
+ if(a.error)return msg("attendanceMsg",a.error.message,true);
+ attendance=a.data||[];
+ openMember(memberId);
+}function openTeamAdmin(){page("Team Management",`<div class="panel"><label>Member Name</label><input id="mName"><div class="grid2"><div><label>Type</label><select id="mType"><option>SR</option><option>DSR</option></select></div><div><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add Member</button></div><div class="panel"><div id="memberAdmin"></div></div>`);renderMemberAdmin();}
 function renderMemberAdmin(){$("memberAdmin").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Archive</th></tr></thead><tbody>${members.map(m=>`<tr><td>${esc(m.member_name)}</td><td>${esc(m.member_type)}</td><td>${m.is_active===false?"Archived":"Active"}</td><td>${m.is_active===false?"Ã¢â‚¬â€":`<button class="danger" onclick="archiveMember(${m.id})">Archive</button>`}</td></tr>`).join("")}</tbody></table></div>`;}
 async function addMember(){const member_name=$("mName").value.trim(),member_type=$("mType").value,group_id=$("mGroup").value?num($("mGroup").value):null;if(!member_name)return alert("Enter name.");const r=await db.from("team_members").insert({member_name,member_type,group_id,is_active:true});if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
 async function archiveMember(id){if(!confirm("Archive this member? Historical rows will remain."))return;const r=await db.from("team_members").update({is_active:false}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
