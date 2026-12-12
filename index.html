@@ -1,16 +1,13 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>VAI VAI TRADERS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--green:#075b35;--green2:#087943;--bg:#f3f6f3;--ink:#203329;--muted:#6a7b70;--line:#dfe8e1;--red:#b83232}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px "Noto Sans Bengali","Hind Siliguri","SolaimanLipi",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,sans-serif}
 header{background:var(--green);color:white;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
 header h1{font-size:20px;margin:0;letter-spacing:.5px}.wrap{max-width:1200px;margin:22px auto;padding:0 15px}
 .hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.login{max-width:390px;margin:65px auto;background:white;padding:25px;border-radius:14px;box-shadow:0 5px 24px #173d2818}
@@ -19,11 +16,10 @@ textarea{min-height:70px}label{font-size:13px;font-weight:bold;color:#40574a}
 button{border:0;background:var(--green2);color:white;padding:10px 14px;border-radius:7px;font-weight:bold;cursor:pointer}
 button.secondary{background:#586b60}button.danger{background:var(--red)}button.light{background:#e6f0e8;color:var(--green)}
 button:disabled{opacity:.5;cursor:not-allowed}
-.back-arrow{display:inline-flex;align-items:center;gap:7px}.back-arrow .arrow-mark{display:inline-block;width:11px;height:11px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:3px}
 .topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
 .card{background:white;padding:20px;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px #173d2808;cursor:pointer;min-height:105px}
-.card:hover{border-color:#83b495;background:#fafffb}.card h3{margin:0;color:var(--green);font-size:17px}.card p{margin:8px 0 0;color:var(--muted);font-size:13px}.group-photo{display:block;width:100%;height:132px;object-fit:contain;background:#fff;border-radius:8px;margin:0 0 12px}
+.card:hover{border-color:#83b495;background:#fafffb}.card h3{margin:0;color:var(--green);font-size:17px}.card p{margin:8px 0 0;color:var(--muted);font-size:13px}
 .panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px;box-shadow:0 2px 8px #173d2808}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .stat{background:#edf5ef;padding:14px;border-radius:9px}.stat b{display:block;color:var(--green);font-size:20px;margin-top:6px}
@@ -33,22 +29,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 @media(max-width:650px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:15px;min-height:95px}.grid2,.grid3,.toolbar{grid-template-columns:1fr}header h1{font-size:17px}.panel{padding:13px}}
 
-/* SR dashboard additions only */
+/* SR pages only */
 .sr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
-.sr-tile{background:#174b3a;color:#fff;border-radius:12px;padding:20px 12px;min-height:104px;text-align:center;cursor:pointer;border:1px solid #2d7658;box-shadow:0 2px 8px #173d2818}
-.sr-tile h3{margin:0 0 6px;font-size:18px;letter-spacing:.3px}.sr-tile p{margin:0;color:#c5d8cf;font-size:13px}
-.sr-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch;margin-top:16px}
-.sr-identity{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
-.sr-identity .sr-name{font-size:27px;font-weight:800;color:var(--green);line-height:1.15;margin:0}
-.sr-identity .sr-group{font-size:16px;font-weight:600;color:var(--muted);margin:0}
-.sr-due{background:#d9f4e5;color:#12452f;border-radius:11px;padding:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:92px}
-.sr-due .label{font-weight:800;color:#17633f;font-size:15px}.sr-due .amount{font-weight:800;font-size:23px;margin-top:5px}
-.sr-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
-.sr-metric{border-radius:11px;padding:16px 10px;text-align:center;color:#fff;min-height:90px;display:flex;flex-direction:column;justify-content:center;gap:8px}
-.sr-metric.today{background:#174b3a}.sr-metric.month{background:#244b72}
-.sr-metric .label{font-size:12px;font-weight:800;letter-spacing:.3px}.sr-metric .amount{font-size:20px;font-weight:800}
-@media(max-width:650px){.sr-list{gap:9px}.sr-tile{padding:16px 9px;min-height:94px}.sr-head{gap:8px}.sr-identity .sr-name{font-size:23px}.sr-identity .sr-group{font-size:14px}.sr-due{padding:10px;min-height:84px}.sr-due .amount{font-size:19px}.sr-metrics{gap:8px}.sr-metric{padding:13px 7px}.sr-metric .label{font-size:10px}.sr-metric .amount{font-size:17px}}
-
+.sr-tile{background:#fff;border:1px solid var(--line);border-radius:13px;padding:20px;min-height:112px;cursor:pointer;box-shadow:0 2px 8px #173d2808}
+.sr-tile h3{margin:0;color:var(--green);font-size:19px}.sr-tile p{margin:8px 0 0;color:var(--muted);font-size:13px}
+.sr-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 18px}
+.sr-person h2{margin:0;color:var(--green);font-size:25px}.sr-person p{margin:5px 0 0;color:var(--muted);font-size:14px}
+.sr-due{background:#dff1df;border-radius:10px;padding:12px 16px;min-width:135px;text-align:center;color:#245c31;font-weight:bold}
+.sr-due b{display:block;font-size:21px;margin-top:5px}
+.sr-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sr-metric{border-radius:11px;padding:17px;color:white;min-height:105px}.sr-metric span{font-size:13px;font-weight:bold;letter-spacing:.3px}.sr-metric b{display:block;font-size:23px;margin-top:12px}.sr-today{background:#087943}.sr-month{background:#2467a5}
+@media(max-width:650px){.sr-list{gap:9px}.sr-tile{padding:15px;min-height:96px}.sr-top{align-items:flex-start}.sr-due{min-width:112px;padding:10px}.sr-metrics{gap:9px}.sr-metric{padding:13px}.sr-metric b{font-size:19px}}
 </style>
 </head>
 <body>
@@ -69,7 +60,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 
 <div id="contentPage" class="hidden">
-<div class="topline"><div><button class="secondary back-arrow" onclick="goHome()"><span class="arrow-mark" aria-hidden="true"></span><span>Home</span></button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
+<div class="topline"><div><button class="secondary" onclick="goHome()">â† Home</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
 <div id="pageBody"></div>
 </div>
 </main>
@@ -119,16 +110,9 @@ async function refreshAll(){
 }
 function groupName(id){return groups.find(x=>String(x.id)===String(id))?.group_name||"Unknown";}
 function memberName(id){return members.find(x=>String(x.id)===String(id))?.member_name||"Unknown";}
-function groupPhotoFor(name){
- const key=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
- if(key.includes("choco")||key.includes("milkcandy")) return "https://www.pranfoods.net/storage/products/eecb718e-e615-4be6-a1c1-56319a9beb0b.png"; // PRAN Milk Candy / Milkendi
- if(key.includes("dal")) return "https://www.pranfoods.net/storage/products/13bbefde-bae8-4d4c-8df2-6da31b7ea856.png"; // PRAN Dal Bhaja
- if(key.includes("lacchi")||key.includes("lacci")) return "https://www.pranfoods.net/storage/products/e07fa189-139c-46f7-a703-6a4278819b72.jpeg"; // PRAN Lacchi
- return "";
-}
 function renderHome(){
  $("welcome").textContent="Welcome, "+(profile?.full_name||"User");
- $("roleText").textContent="Account: "+profile.role.toUpperCase()+" Ã¢â‚¬Â¢ "+(owner()?"Full access":"View only");
+ $("roleText").textContent="Account: "+profile.role.toUpperCase()+" â€¢ "+(owner()?"Full access":"View only");
  const todayRows=daily.filter(x=>x.record_date===today());
  const sales=todayRows.reduce((s,x)=>s+num(x.sales_qty)*num(products.find(p=>p.id===x.product_id)?.rate),0);
  const stockValue=products.reduce((s,p)=>s+num(p.stock)*num(p.rate),0);
@@ -140,7 +124,7 @@ function renderHome(){
   ["SR","team","SR"],["DSR","team","DSR"]
  ];
  if(owner())cards.push(["Cash","cash",null],["Owner Private Folder","private",null],["Manage Products","products",null],["Manage Team","teamManage",null],["Daily Sales Entry","sales",null],["Stock In / Adjustment","stock",null],["Reports","reports",null]);
- $("homeCards").innerHTML=cards.map(c=>{const photo=c[1]==="group"?groupPhotoFor(c[2]?.group_name||c[0]):"";return `<div class="card" onclick="openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')">${photo?`<img class="group-photo" src="${photo}" alt="${esc(c[0])}" loading="lazy" onerror="this.style.display='none'">`:""}<h3>${esc(c[0])}</h3><p>${c[1]==="group"?"Stock Ã¢â‚¬Â¢ Damage Ã¢â‚¬Â¢ Sales Ã¢â‚¬Â¢ History":"Open "+esc(c[0])}</p></div>`;}).join("");
+ $("homeCards").innerHTML=cards.map(c=>`<div class="card" onclick="openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')"><h3>${esc(c[0])}</h3><p>${c[1]==="group"?"Stock â€¢ Damage â€¢ Sales â€¢ History":"Open "+esc(c[0])}</p></div>`).join("");
 }
 function openCard(type,id,name){
  if(type==="group"){activeGroup=groups.find(g=>String(g.id)===String(id));openGroup();return;}
@@ -160,11 +144,11 @@ function openGroup(){
 }
 function groupProducts(){return products.filter(p=>String(p.group_id)===String(activeGroup?.id)&&p.is_active!==false);}
 function stockView(){
- const rows=groupProducts();page("Floor Stock Ã¢â‚¬â€ "+activeGroup.group_name,`<div class="panel"><div class="stat">Total Stock Amount<b>${money(rows.reduce((s,p)=>s+num(p.stock)*num(p.rate),0))}</b></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.product_name)}</td><td>${num(p.stock)} ${esc(p.unit)}</td><td>${money(p.rate)}</td><td>${money(num(p.stock)*num(p.rate))}</td></tr>`).join("")}</tbody></table></div></div>`);
+ const rows=groupProducts();page("Floor Stock â€” "+activeGroup.group_name,`<div class="panel"><div class="stat">Total Stock Amount<b>${money(rows.reduce((s,p)=>s+num(p.stock)*num(p.rate),0))}</b></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.product_name)}</td><td>${num(p.stock)} ${esc(p.unit)}</td><td>${money(p.rate)}</td><td>${money(num(p.stock)*num(p.rate))}</td></tr>`).join("")}</tbody></table></div></div>`);
 }
 function damageView(){
  const rows=movements.filter(m=>String(m.group_id)===String(activeGroup.id)&&["damaged"].includes(m.movement_type));
- page("Damage Ã¢â‚¬â€ "+activeGroup.group_name,`<div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead><tbody>${rows.map(m=>`<tr><td>${esc(m.movement_date)}</td><td>${esc(products.find(p=>p.id===m.product_id)?.product_name)}</td><td>${num(m.quantity)}</td><td>${money(m.rate)}</td><td>${money(num(m.quantity)*num(m.rate))}</td></tr>`).join("")||"<tr><td colspan=5>No damage records.</td></tr>"}</tbody></table></div></div>`);
+ page("Damage â€” "+activeGroup.group_name,`<div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead><tbody>${rows.map(m=>`<tr><td>${esc(m.movement_date)}</td><td>${esc(products.find(p=>p.id===m.product_id)?.product_name)}</td><td>${num(m.quantity)}</td><td>${money(m.rate)}</td><td>${money(num(m.quantity)*num(m.rate))}</td></tr>`).join("")||"<tr><td colspan=5>No damage records.</td></tr>"}</tbody></table></div></div>`);
 }
 async function loadMovements(){const r=await db.from("stock_movements").select("*").order("movement_date",{ascending:false}).limit(2000);if(r.error)throw r.error;movements=r.data||[];}
 async function history(){
@@ -172,8 +156,8 @@ async function history(){
 }
 function renderHistory(rows){$("historyRows").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Rate</th><th>Notes</th></tr></thead><tbody>${rows.map(m=>`<tr><td>${esc(m.movement_date)}</td><td>${esc(products.find(p=>p.id===m.product_id)?.product_name)}</td><td>${esc(m.movement_type)}</td><td>${num(m.quantity)}</td><td>${money(m.rate)}</td><td>${esc(m.notes)}</td></tr>`).join("")||"<tr><td colspan=6>No history.</td></tr>"}</tbody></table></div>`;}
 function filterHistory(){const a=$("histFrom").value,b=$("histTo").value;renderHistory(movements.filter(m=>String(m.group_id)===String(activeGroup.id)&&(!a||m.movement_date>=a)&&(!b||m.movement_date<=b)));}
-function groupDaily(){const rows=daily.filter(x=>String(x.product_id)&&String(products.find(p=>p.id===x.product_id)?.group_id)===String(activeGroup.id));showDailyTable("Daily Sales Ã¢â‚¬â€ "+activeGroup.group_name,rows);}
-function groupMonthly(){const month=today().slice(0,7);const rows=daily.filter(x=>x.record_date?.startsWith(month)&&String(products.find(p=>p.id===x.product_id)?.group_id)===String(activeGroup.id));showDailyTable("Monthly Sales Ã¢â‚¬â€ "+activeGroup.group_name,rows);}
+function groupDaily(){const rows=daily.filter(x=>String(x.product_id)&&String(products.find(p=>p.id===x.product_id)?.group_id)===String(activeGroup.id));showDailyTable("Daily Sales â€” "+activeGroup.group_name,rows);}
+function groupMonthly(){const month=today().slice(0,7);const rows=daily.filter(x=>x.record_date?.startsWith(month)&&String(products.find(p=>p.id===x.product_id)?.group_id)===String(activeGroup.id));showDailyTable("Monthly Sales â€” "+activeGroup.group_name,rows);}
 function showDailyTable(title,rows){page(title,`<div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Opening</th><th>Out</th><th>Sales</th><th>Return</th><th>Damage</th><th>Cash</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>p.id===x.product_id)?.product_name)}</td><td>${num(x.opening_stock)}</td><td>${num(x.delivery_out)}</td><td>${num(x.sales_qty)}</td><td>${num(x.return_good)}</td><td>${num(x.damage_qty)}</td><td>${money(x.cash_received)}</td></tr>`).join("")||"<tr><td colspan=9>No sales records.</td></tr>"}</tbody></table></div></div>`);}
 function openProductAdmin(){
  page("Product Management",`<div class="panel"><h3>Add Product</h3><label>Product Name</label><input id="pName"><label>Group</label><select id="pGroup">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><div class="grid2"><div><label>Opening Stock</label><input id="pStock" type="number" min="0" value="0"></div><div><label>Rate</label><input id="pRate" type="number" min="0" step=".01" value="0"></div></div><label>Unit</label><input id="pUnit" value="pcs"><button onclick="addProduct()">Save Product</button></div><div class="panel"><div class="toolbar"><input id="pSearch" placeholder="Search product" oninput="renderProductAdmin()"><select id="pFilter" onchange="renderProductAdmin()"><option value="all">All Groups</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div><div id="productAdminRows"></div></div>`);
@@ -221,49 +205,33 @@ async function saveDailyRecord(){
  msg("salesMsg","Daily record saved.");await refreshAll();
 }
 async function openTeam(name){
- const kind=name.toUpperCase(),list=members.filter(m=>m.member_type===kind);
- if(kind==="SR"){
-  const groupLabel=m=>{
-   const n=(m.member_name||"").trim().toLowerCase();
-   if(n==="shahin")return "CHOCO CHOCO";
-   if(n==="nurnobi")return "LACCHI";
-   if(n==="alomgir"||n==="elahi")return "DAL";
-   return m.group_id?groupName(m.group_id).toUpperCase():"SR";
-  };
-  const order=["shahin","nurnobi","alomgir","elahi"];
-  list.sort((a,b)=>{
-   const ai=order.indexOf((a.member_name||"").trim().toLowerCase());
-   const bi=order.indexOf((b.member_name||"").trim().toLowerCase());
-   return (ai<0?99:ai)-(bi<0?99:bi);
-  });
-  page("SR Management",`<div class="sr-list">${list.map(m=>`<div class="sr-tile" onclick="openMember(${m.id})"><h3>${esc(m.member_name).toUpperCase()}</h3><p>${esc(groupLabel(m))}</p></div>`).join("")||"<p>No SR members found.</p>"}</div>`);
+ const kind=String(name||"").trim().toUpperCase();
+ if(kind!=="SR"){
+  const list=members.filter(m=>String(m.member_type||"").trim().toUpperCase()===kind);
+  page(kind+" Members",`<div class="cards">${list.map(m=>`<div class="card" onclick="openMember(${m.id})"><h3>${esc(m.member_name)}</h3><p>${m.is_active===false?"Archived":"Open member records"}</p></div>`).join("")||"<p>No members found.</p>"}</div>`);
   return;
  }
- page(kind+" Members",`<div class="cards">${list.map(m=>`<div class="card" onclick="openMember(${m.id})"><h3>${esc(m.member_name)}</h3><p>${m.is_active===false?"Archived":"Open member records"}</p></div>`).join("")||"<p>No members found.</p>"}</div>`);
+ const preferred=["SHAHIN","NURNOBI","ALOMGIR","ELAHI"];
+ const list=members.filter(m=>String(m.member_type||"").trim().toUpperCase()==="SR"&&m.is_active!==false);
+ list.sort((a,b)=>{const ai=preferred.indexOf(String(a.member_name||"").trim().toUpperCase());const bi=preferred.indexOf(String(b.member_name||"").trim().toUpperCase());return (ai<0?99:ai)-(bi<0?99:bi);});
+ const groupFor=m=>{const n=String(m.member_name||"").trim().toUpperCase();if(n==="SHAHIN")return "CHOCO CHOCO";if(n==="NURNOBI")return "LACCHI";if(n==="ALOMGIR"||n==="ELAHI")return "DAL";return m.group_id?groupName(m.group_id):"SR";};
+ page("SR",`<div class="sr-list">${list.map(m=>`<div class="sr-tile" onclick="openMember(${m.id})"><h3>${esc(m.member_name)}</h3><p>${esc(groupFor(m))}</p></div>`).join("")||"<p>No active SR found. Check Team Management and confirm member type is SR.</p>"}</div>`);
 }
 function openMember(id){
  activeMember=members.find(m=>String(m.id)===String(id));
- if(!activeMember)return;
+ if(!activeMember){alert("SR information not found. Please refresh data.");return;}
  const rows=daily.filter(x=>String(x.member_id)===String(id));
- const n=(activeMember.member_name||"").trim().toLowerCase();
- const assignedGroup=n==="shahin"?"CHOCO CHOCO":n==="nurnobi"?"LACCHI":(n==="alomgir"||n==="elahi")?"DAL":(activeMember.group_id?groupName(activeMember.group_id).toUpperCase():"SR");
- const rateOf=x=>num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
- const due=rows.reduce((s,x)=>s+num(x.sales_qty)*rateOf(x)-num(x.cash_received),0);
- const todayDelivery=rows.filter(x=>x.record_date===today()).reduce((s,x)=>s+num(x.delivery_out)*rateOf(x),0);
  const month=today().slice(0,7);
- const monthly=rows.filter(x=>(x.record_date||"").startsWith(month)).reduce((s,x)=>s+num(x.sales_qty)*rateOf(x),0);
- page(activeMember.member_name,`<div class="sr-head">
-  <div class="sr-identity"><h2 class="sr-name">${esc(activeMember.member_name).toUpperCase()}</h2><p class="sr-group">${esc(assignedGroup)}</p></div>
-  <div class="sr-due"><div class="label">DUE</div><div class="amount">${money(due)}</div></div>
- </div>
- <div class="sr-metrics">
-  <div class="sr-metric today"><div class="label">TODAY'S DELIVERY</div><div class="amount">${money(todayDelivery)}</div></div>
-  <div class="sr-metric month"><div class="label">MONTHLY SALES</div><div class="amount">${money(monthly)}</div></div>
- </div>
- <div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Damage</th><th>Cash</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.return_good)}</td><td>${num(x.sales_qty)}</td><td>${num(x.damage_qty)}</td><td>${money(x.cash_received)}</td></tr>`).join("")||"<tr><td colspan=7>No sales records.</td></tr>"}</tbody></table></div></div>`);
+ const rateFor=x=>num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
+ const due=rows.reduce((sum,x)=>sum+num(x.sales_qty)*rateFor(x)-num(x.cash_received),0);
+ const todayDelivery=rows.filter(x=>x.record_date===today()).reduce((sum,x)=>sum+num(x.delivery_out),0);
+ const monthlySales=rows.filter(x=>String(x.record_date||"").startsWith(month)).reduce((sum,x)=>sum+num(x.sales_qty)*rateFor(x),0);
+ const n=String(activeMember.member_name||"").trim().toUpperCase();
+ const srGroup=n==="SHAHIN"?"CHOCO CHOCO":n==="NURNOBI"?"LACCHI":(n==="ALOMGIR"||n==="ELAHI")?"DAL":(activeMember.group_id?groupName(activeMember.group_id):"SR");
+ page("SR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>${esc(srGroup)}</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Damage</th><th>Cash</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.return_good)}</td><td>${num(x.sales_qty)}</td><td>${num(x.damage_qty)}</td><td>${money(x.cash_received)}</td></tr>`).join("")||"<tr><td colspan='7'>No sales records found.</td></tr>"}</tbody></table></div></div>`);
 }
 function openTeamAdmin(){page("Team Management",`<div class="panel"><label>Member Name</label><input id="mName"><div class="grid2"><div><label>Type</label><select id="mType"><option>SR</option><option>DSR</option></select></div><div><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add Member</button></div><div class="panel"><div id="memberAdmin"></div></div>`);renderMemberAdmin();}
-function renderMemberAdmin(){$("memberAdmin").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Archive</th></tr></thead><tbody>${members.map(m=>`<tr><td>${esc(m.member_name)}</td><td>${esc(m.member_type)}</td><td>${m.is_active===false?"Archived":"Active"}</td><td>${m.is_active===false?"Ã¢â‚¬â€":`<button class="danger" onclick="archiveMember(${m.id})">Archive</button>`}</td></tr>`).join("")}</tbody></table></div>`;}
+function renderMemberAdmin(){$("memberAdmin").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Archive</th></tr></thead><tbody>${members.map(m=>`<tr><td>${esc(m.member_name)}</td><td>${esc(m.member_type)}</td><td>${m.is_active===false?"Archived":"Active"}</td><td>${m.is_active===false?"â€”":`<button class="danger" onclick="archiveMember(${m.id})">Archive</button>`}</td></tr>`).join("")}</tbody></table></div>`;}
 async function addMember(){const member_name=$("mName").value.trim(),member_type=$("mType").value,group_id=$("mGroup").value?num($("mGroup").value):null;if(!member_name)return alert("Enter name.");const r=await db.from("team_members").insert({member_name,member_type,group_id,is_active:true});if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
 async function archiveMember(id){if(!confirm("Archive this member? Historical rows will remain."))return;const r=await db.from("team_members").update({is_active:false}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
 async function openCash(){
