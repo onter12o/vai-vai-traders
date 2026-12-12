@@ -312,6 +312,20 @@ async function openTeam(name){
  }
  page("DSR Members",`<div class="cards">${list.map(m=>`<div class="card" onclick="openMember(${JSON.stringify(m.id)})"><h3>${esc(m.member_name)}</h3><p>Open member records</p></div>`).join("")||"<p>No active DSR found.</p>"}</div>`);
 }
+function openSRTodayDelivery(memberId){
+ const m=members.find(x=>String(x.id)===String(memberId));if(!m)return;
+ const rows=daily.filter(x=>String(x.member_id)===String(memberId)&&x.record_date===today()&&num(x.delivery_out)>0);
+ const total=rows.reduce((sum,x)=>sum+num(x.delivery_out)*num(products.find(p=>String(p.id)===String(x.product_id))?.rate),0);
+ page("Today's Delivery",`<div class="topline"><button class="light" onclick="goBack()">â† Back</button><h2 style="margin:0">${esc(m.member_name)} â€” Today's Delivery</h2></div><div class="panel"><div class="stat">TOTAL DELIVERY AMOUNT<b>${money(total)}</b></div><div class="tablewrap"><table><thead><tr><th>Product Name</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(x=>{const product=products.find(p=>String(p.id)===String(x.product_id));const rate=num(product?.rate);return `<tr><td>${esc(product?.product_name||"Product")}</td><td>${num(x.delivery_out)}</td><td>${money(rate)}</td><td>${money(num(x.delivery_out)*rate)}</td></tr>`}).join("")||`<tr><td colspan="4">à¦†à¦œà¦•à§‡à¦° à¦•à§‹à¦¨à§‹ Delivery à¦¨à§‡à¦‡à¥¤</td></tr>`}</tbody></table></div></div>`);
+}
+function openSRMonthlySales(memberId,month){
+ const m=members.find(x=>String(x.id)===String(memberId));if(!m)return;
+ const selected=month||today().slice(0,7);
+ const rows=daily.filter(x=>String(x.member_id)===String(memberId)&&String(x.record_date||"").startsWith(selected));
+ const byDate={};rows.forEach(x=>{byDate[x.record_date]=(byDate[x.record_date]||0)+num(x.sales_qty)*num(products.find(p=>String(p.id)===String(x.product_id))?.rate)});
+ const days=Object.entries(byDate).sort((a,b)=>a[0].localeCompare(b[0]));const total=days.reduce((sum,x)=>sum+x[1],0);
+ page("Monthly Sales",`<div class="topline"><button class="light" onclick="goBack()">â† Back</button><h2 style="margin:0">${esc(m.member_name)} â€” Monthly Sales</h2></div><div class="panel"><div class="topline"><b>Date-wise Sales</b><input type="month" value="${esc(selected)}" onchange="openSRMonthlySales(${JSON.stringify(memberId)},this.value)" style="max-width:190px"></div><div class="stat">MONTHLY TOTAL SALES<b>${money(total)}</b></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Sales Amount</th></tr></thead><tbody>${days.map(([date,amount])=>`<tr><td>${esc(date)}</td><td>${money(amount)}</td></tr>`).join("")||`<tr><td colspan="2">à¦à¦‡ à¦®à¦¾à¦¸à§‡ à¦•à§‹à¦¨à§‹ Sales record à¦¨à§‡à¦‡à¥¤</td></tr>`}<tr><th>MONTH TOTAL</th><th>${money(total)}</th></tr></tbody></table></div></div>`);
+}
 function openMember(id){
  activeMember=members.find(m=>String(m.id)===String(id));
  if(!activeMember){page("Member Dashboard",`<div class="panel">Member information not found. <button onclick="openTeam('SR')">Back</button></div>`);return;}
@@ -344,7 +358,7 @@ function openMember(id){
   const dateRows=[...byDate.values()].sort((a,b)=>b.date.localeCompare(a.date));
   const attendanceRows=dateRows.map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.cash)}</td><td>${money(x.due)}</td><td><span class="attendance-pill ${attendanceByDate.get(x.date)==="Present"?"present":attendanceByDate.get(x.date)==="Absent"?"absent":"unmarked"}">${esc(attendanceByDate.get(x.date)||"Not marked")}</span></td></tr>`).join("");
   const ownerControl=owner()?`<div class="panel"><div class="topline"><div><b>Mark Attendance</b><p class="muted">Select a date and mark Present or Absent.</p></div><input id="attendanceDate" type="date" value="${localToday()}" max="${localToday()}" style="max-width:190px"></div><div class="actions"><button onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Present')">Present</button><button class="danger" onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Absent')">Absent</button></div><p id="attendanceMsg" class="msg"></p></div>`:"";
-  page("DSR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>DSR</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="present-box"><span>PRESENT</span><b>${presentDays} Days</b></div>${ownerControl}<div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>ATTENDANCE</th></tr></thead><tbody>${attendanceRows||"<tr><td colspan='4'>No records found.</td></tr>"}</tbody></table></div></div>`);
+  page("DSR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>DSR</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today" role="button" tabindex="0" style="cursor:pointer" onclick="openSRTodayDelivery(${JSON.stringify(activeMember.id)})"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month" role="button" tabindex="0" style="cursor:pointer" onclick="openSRMonthlySales(${JSON.stringify(activeMember.id)})"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="present-box"><span>PRESENT</span><b>${presentDays} Days</b></div>${ownerControl}<div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>ATTENDANCE</th></tr></thead><tbody>${attendanceRows||"<tr><td colspan='4'>No records found.</td></tr>"}</tbody></table></div></div>`);
   return;
  }
 
