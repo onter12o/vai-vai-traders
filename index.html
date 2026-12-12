@@ -20,6 +20,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
 .card{background:white;padding:20px;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px #173d2808;cursor:pointer;min-height:105px}
 .card:hover{border-color:#83b495;background:#fafffb}.card h3{margin:0;color:var(--green);font-size:17px}.card p{margin:8px 0 0;color:var(--muted);font-size:13px}
+.delivery-report-card{border:1px solid #9acdaf;background:linear-gradient(110deg,#edf8f0,#fff);box-shadow:0 3px 12px #08794316}.delivery-report-card h3{color:#075b35}.new-tag{display:inline-block;margin-left:7px;padding:3px 7px;border-radius:20px;background:#d9f0e1;color:#087943;font-size:10px;vertical-align:2px;letter-spacing:.4px}
 .panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px;box-shadow:0 2px 8px #173d2808}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .stat{background:#edf5ef;padding:14px;border-radius:9px}.stat b{display:block;color:var(--green);font-size:20px;margin-top:6px}
@@ -118,10 +119,14 @@ function renderHome(){
   ["Lacchi","group",groups.find(g=>g.group_name.toLowerCase().includes("lacchi"))],
   ["SR","team","SR"],["DSR","team","DSR"]
  ];
- if(owner())cards.push(["Cash","cash",null],["Owner Private Folder","private",null],["Manage Products","products",null],["Manage Team","teamManage",null],["Daily Sales Entry","sales",null],["Stock In / Adjustment","stock",null],["Reports","reports",null]);
- $("homeCards").innerHTML=cards.map(c=>`<div class="card" onclick="openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')"><h3>${esc(c[0])}</h3><p>${c[1]==="group"?"Stock Ã¢â‚¬Â¢ Damage Ã¢â‚¬Â¢ Sales Ã¢â‚¬Â¢ History":"Open "+esc(c[0])}</p></div>`).join("");
+ if(owner()){
+  cards.unshift(["TODAY'S DELIVERY REPORT","todayDeliveryReport",null]);
+  cards.push(["Cash","cash",null],["Owner Private Folder","private",null],["Manage Products","products",null],["Manage Team","teamManage",null],["Daily Sales Entry","sales",null],["Stock In / Adjustment","stock",null],["Reports","reports",null]);
+ }
+ $("homeCards").innerHTML=cards.map(c=>`<div class="card ${c[1]==="todayDeliveryReport"?"delivery-report-card":""}" onclick="openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')"><h3>${esc(c[0])}${c[1]==="todayDeliveryReport"?" <span class=\"new-tag\">NEW</span>":""}</h3><p>${c[1]==="group"?"Stock â€¢ Damage â€¢ Sales â€¢ History":c[1]==="todayDeliveryReport"?"Today's group-wise delivery, sales, return & damage summary":"Open "+esc(c[0])}</p></div>`).join("");
 }
 function openCard(type,id,name){
+ if(type==="todayDeliveryReport"){openTodayDeliveryReport();return;}
  if(type==="group"){activeGroup=groups.find(g=>String(g.id)===String(id));openGroup();return;}
  if(type==="team"){openTeam(name);return;}
  if(type==="products"){openProductAdmin();return;}
@@ -131,6 +136,20 @@ function openCard(type,id,name){
  if(type==="cash"){openCash();return;}
  if(type==="private"){openPrivate();return;}
  if(type==="reports"){openReports();return;}
+}
+function openTodayDeliveryReport(){
+ const rows=daily.filter(x=>x.record_date===today());
+ const summary=groups.map(g=>{
+  const groupRows=rows.filter(x=>String(products.find(p=>String(p.id)===String(x.product_id))?.group_id)===String(g.id));
+  return {name:g.group_name,out:groupRows.reduce((s,x)=>s+num(x.delivery_out),0),sales:groupRows.reduce((s,x)=>s+num(x.sales_qty),0),returns:groupRows.reduce((s,x)=>s+num(x.return_good),0),damage:groupRows.reduce((s,x)=>s+num(x.damage_qty),0),cash:groupRows.reduce((s,x)=>s+num(x.cash_received),0)};
+ });
+ const total=summary.reduce((a,x)=>({out:a.out+x.out,sales:a.sales+x.sales,returns:a.returns+x.returns,damage:a.damage+x.damage,cash:a.cash+x.cash}),{out:0,sales:0,returns:0,damage:0,cash:0});
+ page("TODAY'S DELIVERY REPORT",`<div class="panel"><div class="topline"><div><h3 style="margin:0">Today's Delivery Summary</h3><p class="muted">Date: ${esc(today())}</p></div><button class="light" onclick="downloadTodayDeliveryCSV()">Download CSV</button></div><div class="grid3" style="margin-top:14px"><div class="stat">DELIVERY OUT<b>${total.out.toLocaleString("en-BD")}</b></div><div class="stat">SALES QTY<b>${total.sales.toLocaleString("en-BD")}</b></div><div class="stat">CASH RECEIVED<b>${money(total.cash)}</b></div></div><div class="tablewrap"><table><thead><tr><th>GROUP</th><th>DELIVERY OUT</th><th>SALES QTY</th><th>GOOD RETURN</th><th>DAMAGE</th><th>CASH RECEIVED</th></tr></thead><tbody>${summary.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.out.toLocaleString("en-BD")}</td><td>${x.sales.toLocaleString("en-BD")}</td><td>${x.returns.toLocaleString("en-BD")}</td><td>${x.damage.toLocaleString("en-BD")}</td><td>${money(x.cash)}</td></tr>`).join("")}<tr><th>TOTAL</th><th>${total.out.toLocaleString("en-BD")}</th><th>${total.sales.toLocaleString("en-BD")}</th><th>${total.returns.toLocaleString("en-BD")}</th><th>${total.damage.toLocaleString("en-BD")}</th><th>${money(total.cash)}</th></tr></tbody></table></div><p class="muted">à¦à¦‡ à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿà¦Ÿà¦¿ à¦†à¦œà¦•à§‡à¦° daily_records à¦¥à§‡à¦•à§‡ à¦¹à¦¿à¦¸à¦¾à¦¬ à¦•à¦°à§‡ à¦¦à§‡à¦–à¦¾à§Ÿà¥¤ à¦•à§‹à¦¨à§‹ à¦°à§‡à¦•à¦°à§à¦¡ à¦¨à¦¾ à¦¥à¦¾à¦•à¦²à§‡ à¦ªà¦°à¦¿à¦®à¦¾à¦£ 0 à¦¦à§‡à¦–à¦¾à¦¬à§‡à¥¤</p></div>`);
+}
+function downloadTodayDeliveryCSV(){
+ const rows=daily.filter(x=>x.record_date===today());
+ const data=[["Group","Delivery Out","Sales Qty","Good Return","Damage","Cash Received"],...groups.map(g=>{const r=rows.filter(x=>String(products.find(p=>String(p.id)===String(x.product_id))?.group_id)===String(g.id));return [g.group_name,r.reduce((s,x)=>s+num(x.delivery_out),0),r.reduce((s,x)=>s+num(x.sales_qty),0),r.reduce((s,x)=>s+num(x.return_good),0),r.reduce((s,x)=>s+num(x.damage_qty),0),r.reduce((s,x)=>s+num(x.cash_received),0)]})];
+ const csv=data.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="todays-delivery-report.csv";a.click();URL.revokeObjectURL(a.href);
 }
 function openGroup(){
  if(!activeGroup)return;
