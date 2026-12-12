@@ -34,7 +34,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .sr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.sr-tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;cursor:pointer;box-shadow:0 2px 8px #173d2808}.sr-tile h3{margin:0;color:var(--green);font-size:20px}.sr-tile p{margin:7px 0 0;color:var(--muted)}.sr-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}.sr-person h2{margin:0;color:var(--green);font-size:27px}.sr-person p{margin:5px 0;color:var(--muted)}.sr-due{background:#dff2e4;color:#174b2d;padding:22px 28px;border-radius:12px;min-width:210px;min-height:100px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:16px;font-weight:700}.sr-due b{display:block;font-size:32px;line-height:1.25;margin-top:9px;font-weight:800}.sr-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.sr-metric{padding:20px;border-radius:12px;color:white}.sr-metric span{font-size:13px;font-weight:bold}.sr-metric b{display:block;font-size:24px;margin-top:8px}.sr-today{background:#087943}.sr-month{background:#2464a5}@media(max-width:650px){.sr-list{gap:9px}.sr-tile{padding:15px}.sr-top{align-items:flex-start}.sr-metrics{gap:9px}.sr-metric{padding:14px}.sr-metric b{font-size:19px}.sr-due{min-width:155px;min-height:88px;padding:17px 20px}.sr-due b{font-size:27px}}
 .present-box{background:#fff;border:1px solid var(--line);border-left:5px solid var(--green2);border-radius:11px;padding:15px 18px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}.present-box span{font-size:13px;font-weight:800;color:var(--muted)}.present-box b{font-size:24px;color:var(--green)}.attendance-pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}.attendance-pill.present{background:#dff2e4;color:#176238}.attendance-pill.absent{background:#fde6e6;color:#a32929}.attendance-pill.unmarked{background:#eef1ef;color:#637168}
 
-.summary-grid{display:grid;grid-template-columns:1.35fr .9fr;gap:14px;margin-top:14px;align-items:stretch}.summary-row{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:#f5f7f5;color:#24352b;margin:5px 0;padding:13px 14px;border:1px solid #e3eae4}.summary-row b{color:#075b35}.summary-row{cursor:default;pointer-events:none}.total-box{display:flex;flex-direction:column;justify-content:center;gap:12px;border:2px solid #16834c;background:#fff}.total-box span{font-size:13px;color:#607268;font-weight:bold}.total-box strong{font-size:30px;color:#087943}.group-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.group-page-head{margin:4px 0 14px}.summary-box{min-width:0}@media(max-width:700px){.summary-grid{grid-template-columns:1fr}.total-box strong{font-size:26px}}
+.summary-grid{display:grid;grid-template-columns:1.35fr .9fr;gap:14px;margin-top:14px;align-items:stretch}.summary-row{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:#f5f7f5;color:#24352b;margin:5px 0;padding:13px 14px;border:1px solid #e3eae4}.summary-row b{color:#075b35}.total-box{display:flex;flex-direction:column;justify-content:center;gap:12px;border:2px solid #16834c;background:#fff}.total-box span{font-size:13px;color:#607268;font-weight:bold}.total-box strong{font-size:30px;color:#087943}.group-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.group-page-head{margin:4px 0 14px}.summary-box{min-width:0}@media(max-width:700px){.summary-grid{grid-template-columns:1fr}.total-box strong{font-size:26px}}
 </style>
 </head>
 <body>
@@ -197,19 +197,13 @@ function openGroup(){
  groupPage(activeGroup.group_name,`${groupHeader(activeGroup.group_name,"goHome()")}
  <div class="tabs group-tabs"><button class="active" onclick="openGroup()">Stock</button><button onclick="damageView()">Damage</button><button onclick="groupDaily()">Daily Sales</button><button onclick="groupMonthly()">Monthly Sales</button><button class="light" onclick="openStockEntry()">Stock Entry</button><button class="secondary" onclick="history()">Stock Movement History</button></div>
  <div class="summary-grid"><div class="summary-box panel"><h3 class="section-title" style="margin-top:0">STOCK SUMMARY</h3>
- <div class="summary-row"><span>Floor Stock</span><b>${money(d.floor)}</b></div>
- <div class="summary-row"><span>Damage</span><b>${money(d.damageAmount)}</b></div>
- <div class="summary-row"><span>Undelivered</span><b>${money(d.undeliveredAmount)}</b></div>
- <div class="summary-row"><span>SR Due</span><b>${money(d.srDue)}</b></div>
- <div class="summary-row"><span>Today's Delivery</span><b>${money(d.deliveryAmount)}</b></div>
+ <button class="summary-row" onclick="stockView()"><span>Floor Stock</span><b>${money(d.floor)}</b></button>
+ <button class="summary-row" onclick="damageView()"><span>Damage</span><b>${money(d.damageAmount)}</b></button>
+ <button class="summary-row" onclick="undeliveredView()"><span>Undelivered</span><b>${money(d.undeliveredAmount)}</b></button>
+ <button class="summary-row" onclick="srDueView()"><span>SR Due</span><b>${money(d.srDue)}</b></button>
+ <button class="summary-row" onclick="todayDeliveryView()"><span>Today's Delivery</span><b>${money(d.deliveryAmount)}</b></button>
  </div><div class="total-box panel"><span>TOTAL STOCK AMOUNT</span><strong>${money(d.total)}</strong><small class="muted">Floor + Damage + Undelivered + SR Due + Today's Delivery</small></div></div>
- <div class="panel"><h3>FLOOR STOCK</h3><label for="floorStockSearch">Search Product</label><input id="floorStockSearch" type="search" placeholder="à¦ªà§à¦°à§‹à¦¡à¦¾à¦•à§à¦Ÿà§‡à¦° à¦¨à¦¾à¦® à¦²à¦¿à¦–à§à¦¨..." oninput="filterFloorStock()"><div id="floorStockResults">${floorStockTable(d.ps)}</div></div>`);
-}
-
-function filterFloorStock(){
- const q=($("floorStockSearch")?.value||"").trim().toLocaleLowerCase();
- const rows=groupProducts().filter(p=>String(p.product_name||"").toLocaleLowerCase().includes(q));
- const box=$("floorStockResults");if(box)box.innerHTML=floorStockTable(rows);
+ <div class="panel"><h3>FLOOR STOCK</h3>${floorStockTable(d.ps)}</div>`);
 }
 function floorStockTable(rows){return `<div class="tablewrap"><table><thead><tr><th>Product</th><th>Stock</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.product_name)}</td><td>${num(p.stock)}</td><td>${money(p.rate)}</td><td>${money(num(p.stock)*num(p.rate))}</td></tr>`).join("")||"<tr><td colspan=4>No floor stock.</td></tr>"}</tbody></table></div>`;}
 function stockView(){const rows=groupProducts(),amount=rows.reduce((s,p)=>s+num(p.stock)*num(p.rate),0);groupPage("Floor Stock",`${groupHeader("Floor Stock")}<div class="panel"><div class="stat">TOTAL FLOOR STOCK AMOUNT<b>${money(amount)}</b></div>${floorStockTable(rows)}</div>`);}
