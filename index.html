@@ -55,7 +55,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 
 <div id="contentPage" class="hidden">
-<div class="topline"><div><button class="secondary" onclick="goHome()">&#8592; Back</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
+<div class="topline"><div><button class="secondary" onclick="goBack()">&#8592; Back</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
 <div id="pageBody"></div>
 </div>
 </main>
@@ -74,8 +74,27 @@ const num=n=>Number(n||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const owner=()=>profile?.role==="owner";
 function msg(id,text,error=false){const el=$(id);if(el){el.textContent=text;el.className=error?"msg error":"msg";}}
-function page(title,html,hint=""){ $("homePage").classList.add("hidden");$("contentPage").classList.remove("hidden");const bar=$("contentPage").querySelector(":scope > .topline");if(bar)bar.classList.remove("hidden");$("pageTitle").textContent=title;$("pageHint").textContent=hint;$("pageBody").innerHTML=html;}
-function goHome(){$("contentPage").classList.add("hidden");$("homePage").classList.remove("hidden");renderHome();}
+let navigationStack=[];
+function page(title,html,hint=""){
+ // Save the currently visible screen so Back returns exactly one level.
+ if(!$ ("contentPage").classList.contains("hidden")){
+  navigationStack.push({title:$ ("pageTitle").textContent,hint:$ ("pageHint").textContent,body:$ ("pageBody").innerHTML,homeHidden:$ ("homePage").classList.contains("hidden")});
+ }
+ $("homePage").classList.add("hidden");$("contentPage").classList.remove("hidden");
+ const bar=$("contentPage").querySelector(":scope > .topline");if(bar)bar.classList.remove("hidden");
+ $("pageTitle").textContent=title;$("pageHint").textContent=hint;$("pageBody").innerHTML=html;
+}
+function goBack(){
+ const previous=navigationStack.pop();
+ if(previous){
+  $("pageTitle").textContent=previous.title;$("pageHint").textContent=previous.hint;$("pageBody").innerHTML=previous.body;
+  $("contentPage").classList.remove("hidden");$("homePage").classList.add("hidden");
+  const bar=$("contentPage").querySelector(":scope > .topline");if(bar)bar.classList.remove("hidden");
+  return;
+ }
+ goHome();
+}
+function goHome(){navigationStack=[];$("contentPage").classList.add("hidden");$("homePage").classList.remove("hidden");renderHome();}
 async function login(){
  const email=$("email").value.trim(),password=$("password").value;msg("loginMessage","Signing in...");
  const {data,error}=await db.auth.signInWithPassword({email,password});
