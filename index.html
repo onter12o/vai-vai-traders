@@ -20,6 +20,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
 .card{background:white;padding:20px;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px #173d2808;cursor:pointer;min-height:105px}
 .card:hover{border-color:#83b495;background:#fafffb}.card h3{margin:0;color:var(--green);font-size:17px}.card p{margin:8px 0 0;color:var(--muted);font-size:13px}
+.group-photo{width:100%;height:112px;object-fit:contain;background:#fff;border-radius:9px;margin:0 0 12px;display:block}.group-card{overflow:hidden}.group-card h3{margin-top:2px}
 .delivery-report-card{border:1px solid #9acdaf;background:linear-gradient(110deg,#edf8f0,#fff);box-shadow:0 3px 12px #08794316}.delivery-report-card h3{color:#075b35}.new-tag{display:inline-block;margin-left:7px;padding:3px 7px;border-radius:20px;background:#d9f0e1;color:#087943;font-size:10px;vertical-align:2px;letter-spacing:.4px}
 .panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px;box-shadow:0 2px 8px #173d2808}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -64,7 +65,7 @@ const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let user=null, profile=null, groups=[], products=[], members=[], movements=[], daily=[], attendance=[];
 let activeGroup=null, activeMember=null;
 const $=id=>document.getElementById(id);
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
 const localToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
 const money=n=>Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=n=>Number(n||0);
@@ -106,6 +107,13 @@ async function refreshAll(){
 }
 function groupName(id){return groups.find(x=>String(x.id)===String(id))?.group_name||"Unknown";}
 function memberName(id){return members.find(x=>String(x.id)===String(id))?.member_name||"Unknown";}
+function groupPhotoFor(name){
+ const key=String(name||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ if(key.includes("choco")||key.includes("milkcandy"))return "https://www.pranfoods.net/storage/products/eecb718e-e615-4be6-a1c1-56319a9beb0b.png";
+ if(key.includes("dal"))return "https://www.pranfoods.net/storage/products/13bbefde-bae8-4d4c-8df2-6da31b7ea856.png";
+ if(key.includes("lacchi")||key.includes("lacci"))return "https://www.pranfoods.net/storage/products/e07fa189-139c-46f7-a703-6a4278819b72.jpeg";
+ return "";
+}
 function renderHome(){
  $("welcome").textContent="Welcome, "+(profile?.full_name||"User");
  $("roleText").textContent="Account: "+profile.role.toUpperCase()+" Ã¢â‚¬Â¢ "+(owner()?"Full access":"View only");
@@ -123,7 +131,7 @@ function renderHome(){
   cards.unshift(["TODAY'S DELIVERY REPORT","todayDeliveryReport",null]);
   cards.push(["Cash","cash",null],["Owner Private Folder","private",null],["Manage Products","products",null],["Manage Team","teamManage",null],["Daily Sales Entry","sales",null],["Stock In / Adjustment","stock",null],["Reports","reports",null]);
  }
- $("homeCards").innerHTML=cards.map(c=>`<div class="card ${c[1]==="todayDeliveryReport"?"delivery-report-card":""}" onclick="openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')"><h3>${esc(c[0])}${c[1]==="todayDeliveryReport"?" <span class=\"new-tag\">NEW</span>":""}</h3><p>${c[1]==="group"?"Stock â€¢ Damage â€¢ Sales â€¢ History":c[1]==="todayDeliveryReport"?"Today's group-wise delivery, sales, return & damage summary":"Open "+esc(c[0])}</p></div>`).join("");
+ $("homeCards").innerHTML=cards.map(c=>{const photo=c[1]==="group"?groupPhotoFor(c[2]?.group_name||c[0]):"";return `<div class="card ${c[1]==="group"?"group-card ":""}${c[1]==="todayDeliveryReport"?"delivery-report-card":""}" onclick="openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')">${photo?`<img class="group-photo" src="${photo}" alt="${esc(c[0])}" loading="lazy" onerror="this.style.display='none'">`:""}<h3>${esc(c[0])}${c[1]==="todayDeliveryReport"?" <span class=\"new-tag\">NEW</span>":""}</h3><p>${c[1]==="group"?"Stock â€¢ Damage â€¢ Sales â€¢ History":c[1]==="todayDeliveryReport"?"Today's group-wise delivery, sales, return & damage summary":"Open "+esc(c[0])}</p></div>`;}).join("");
 }
 function openCard(type,id,name){
  if(type==="todayDeliveryReport"){openTodayDeliveryReport();return;}
@@ -274,16 +282,30 @@ function openMember(id){
  page("SR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>${esc(srGroup)}</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th></tr></thead><tbody>${rows.map(x=>{const sale=num(x.sales_qty)*rateFor(x);const cash=num(x.cash_received);return `<tr><td>${esc(x.record_date)}</td><td>${money(cash)}</td><td>${money(sale-cash)}</td></tr>`}).join("")||"<tr><td colspan='3'>No cash records found.</td></tr>"}</tbody></table></div></div>`);
 }
 async function saveDSRAttendance(memberId,status){
- if(!owner())return alert("Only Owner can mark attendance.");
- const attendance_date=$("attendanceDate")?.value;
- if(!attendance_date||attendance_date>localToday())return msg("attendanceMsg","Please select a valid date.",true);
- const r=await db.from("dsr_attendance").upsert({member_id:memberId,attendance_date,status,marked_by:user.id},{onConflict:"member_id,attendance_date"});
- if(r.error)return msg("attendanceMsg",r.error.message,true);
- const a=await db.from("dsr_attendance").select("*").order("attendance_date",{ascending:false}).limit(3000);
- if(a.error)return msg("attendanceMsg",a.error.message,true);
- attendance=a.data||[];
- openMember(memberId);
-}function openTeamAdmin(){page("Team Management",`<div class="panel"><label>Member Name</label><input id="mName"><div class="grid2"><div><label>Type</label><select id="mType"><option>SR</option><option>DSR</option></select></div><div><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add Member</button></div><div class="panel"><div id="memberAdmin"></div></div>`);renderMemberAdmin();}
+ if(!owner()){alert("Only Owner can mark attendance.");return;}
+ const dateInput=$("attendanceDate");
+ const attendance_date=dateInput?.value;
+ if(!attendance_date||attendance_date>localToday()){msg("attendanceMsg","Please select today or an earlier date.",true);return;}
+ const buttons=document.querySelectorAll("#pageBody .actions button");
+ buttons.forEach(b=>b.disabled=true);
+ msg("attendanceMsg","Saving attendance...");
+ try{
+  if(!user?.id)throw new Error("Login session not found. Please logout and login again.");
+  const payload={member_id:memberId,attendance_date,status,marked_by:user.id};
+  const saved=await db.from("dsr_attendance").upsert(payload,{onConflict:"member_id,attendance_date"}).select("id,member_id,attendance_date,status").single();
+  if(saved.error)throw saved.error;
+  const a=await db.from("dsr_attendance").select("*").order("attendance_date",{ascending:false}).limit(3000);
+  if(a.error)throw a.error;
+  attendance=a.data||[];
+  openMember(memberId);
+  msg("attendanceMsg",`${status} saved for ${attendance_date}.`);
+ }catch(e){
+  buttons.forEach(b=>b.disabled=false);
+  msg("attendanceMsg","Attendance save failed: "+(e.message||String(e)),true);
+  console.error("DSR attendance save failed",e);
+ }
+}
+function openTeamAdmin(){page("Team Management",`<div class="panel"><label>Member Name</label><input id="mName"><div class="grid2"><div><label>Type</label><select id="mType"><option>SR</option><option>DSR</option></select></div><div><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add Member</button></div><div class="panel"><div id="memberAdmin"></div></div>`);renderMemberAdmin();}
 function renderMemberAdmin(){$("memberAdmin").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Status</th><th>Archive</th></tr></thead><tbody>${members.map(m=>`<tr><td>${esc(m.member_name)}</td><td>${esc(m.member_type)}</td><td>${m.is_active===false?"Archived":"Active"}</td><td>${m.is_active===false?"Ã¢â‚¬â€":`<button class="danger" onclick="archiveMember(${m.id})">Archive</button>`}</td></tr>`).join("")}</tbody></table></div>`;}
 async function addMember(){const member_name=$("mName").value.trim(),member_type=$("mType").value,group_id=$("mGroup").value?num($("mGroup").value):null;if(!member_name)return alert("Enter name.");const r=await db.from("team_members").insert({member_name,member_type,group_id,is_active:true});if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
 async function archiveMember(id){if(!confirm("Archive this member? Historical rows will remain."))return;const r=await db.from("team_members").update({is_active:false}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
