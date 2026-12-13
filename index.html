@@ -141,7 +141,7 @@ function renderHome(){
  $("welcome").textContent="Welcome, "+(profile?.full_name||"User");
  $("roleText").textContent="Account: "+profile.role.toUpperCase()+" Ã¢â‚¬Â¢ "+(owner()?"Full access":"View only");
  const todayRows=daily.filter(x=>x.record_date===today());
- const sales=todayRows.reduce((s,x)=>s+(num(x.sales_qty)-num(x.damage_qty))*num(products.find(p=>p.id===x.product_id)?.rate),0);
+ const sales=todayRows.reduce((s,x)=>s+num(x.sales_qty)*num(products.find(p=>p.id===x.product_id)?.rate),0);
  const stockValue=products.reduce((s,p)=>s+num(p.stock)*num(p.rate),0);
  $("stats").innerHTML=[["Today's Sales",money(sales)],["Total Stock Amount",money(stockValue)],["Active Products",products.filter(p=>p.is_active!==false).length]].map(x=>`<div class="stat">${x[0]}<b>${x[1]}</b></div>`).join("");
  const cards=[
@@ -169,8 +169,8 @@ function openCard(type,id,name){
  if(type==="reports"){openReports();return;}
 }
 function openDeliveryTeamList(){
- const active=(members||[]).filter(m=>m.is_active!==false && String(m.member_type||"").trim().toUpperCase()==="DSR");
- const ordered=["MOHAMMAD","PARVEZ"].map(n=>active.find(m=>String(m.member_name||"").trim().toUpperCase().includes(n))).filter(Boolean);
+ const active=(members||[]).filter(m=>m.is_active!==false);
+ const ordered=active.filter(m=>String(m.member_type||"").trim().toUpperCase()==="DSR");
  const tile=m=>`<div class="sr-tile" role="button" tabindex="0" onclick="openMember(${JSON.stringify(m.id)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMember(${JSON.stringify(m.id)});}"><h3>${esc(m.member_name)}</h3></div>`;
  page("TODAY'S DELIVERY REPORT",`<div class="panel"><div class="sr-list">${ordered.map(tile).join("")||`<p class="muted">No active members found.</p>`}</div></div>`);
 }
@@ -183,28 +183,6 @@ function openTodayDeliveryReport(){
  });
  const total=summary.reduce((a,x)=>({out:a.out+x.out,sales:a.sales+x.sales,returns:a.returns+x.returns,damage:a.damage+x.damage,cash:a.cash+x.cash}),{out:0,sales:0,returns:0,damage:0,cash:0});
  page("TODAY'S DELIVERY REPORT",`<div class="panel"><div class="topline"><div><h3 style="margin:0">Today's Delivery Summary</h3><p class="muted">Date: ${esc(today())}</p></div><button class="light" onclick="downloadTodayDeliveryCSV()">Download CSV</button></div><div class="grid3" style="margin-top:14px"><div class="stat">DELIVERY OUT<b>${total.out.toLocaleString("en-BD")}</b></div><div class="stat">SALES QTY<b>${total.sales.toLocaleString("en-BD")}</b></div><div class="stat">CASH RECEIVED<b>${money(total.cash)}</b></div></div><div class="tablewrap"><table><thead><tr><th>GROUP</th><th>DELIVERY OUT</th><th>SALES QTY</th><th>GOOD RETURN</th><th>DAMAGE</th><th>CASH RECEIVED</th></tr></thead><tbody>${summary.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.out.toLocaleString("en-BD")}</td><td>${x.sales.toLocaleString("en-BD")}</td><td>${x.returns.toLocaleString("en-BD")}</td><td>${x.damage.toLocaleString("en-BD")}</td><td>${money(x.cash)}</td></tr>`).join("")}<tr><th>TOTAL</th><th>${total.out.toLocaleString("en-BD")}</th><th>${total.sales.toLocaleString("en-BD")}</th><th>${total.returns.toLocaleString("en-BD")}</th><th>${total.damage.toLocaleString("en-BD")}</th><th>${money(total.cash)}</th></tr></tbody></table></div><p class="muted">à¦à¦‡ à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿà¦Ÿà¦¿ à¦†à¦œà¦•à§‡à¦° daily_records à¦¥à§‡à¦•à§‡ à¦¹à¦¿à¦¸à¦¾à¦¬ à¦•à¦°à§‡ à¦¦à§‡à¦–à¦¾à§Ÿà¥¤ à¦•à§‹à¦¨à§‹ à¦°à§‡à¦•à¦°à§à¦¡ à¦¨à¦¾ à¦¥à¦¾à¦•à¦²à§‡ à¦ªà¦°à¦¿à¦®à¦¾à¦£ 0 à¦¦à§‡à¦–à¦¾à¦¬à§‡à¥¤</p></div>`);
-}
-function openDSRDeliveryReport(memberId){
- const m=members.find(x=>String(x.id)===String(memberId));if(!m)return;
- const date=today();
- const rows=daily.filter(x=>String(x.member_id)===String(memberId)&&x.record_date===date);
- const byProduct=new Map();
- rows.forEach(x=>{const key=String(x.product_id);const old=byProduct.get(key)||{out:0,ret:0,sales:0,damage:0,cash:0};old.out+=num(x.delivery_out);old.ret+=num(x.return_good);old.sales+=num(x.delivery_out)-num(x.return_good);old.damage+=num(x.damage_qty);old.cash+=num(x.cash_received);byProduct.set(key,old);});
- const details=[...byProduct.entries()].map(([id,x])=>{const product=products.find(p=>String(p.id)===id);const rate=num(product?.rate);return {name:product?.product_name||"Unknown",...x,rate,amount:x.sales*rate,damageRate:rate,damageAmount:x.damage*rate};});
- const salesAmount=details.reduce((a,x)=>a+x.amount,0),damageAmount=details.reduce((a,x)=>a+x.damageAmount,0),netSales=salesAmount-damageAmount,cash=rows.reduce((a,x)=>a+num(x.cash_received),0),dsrDue=netSales-cash;
- const productRows=details.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.out}</td><td>${x.ret}</td><td>${x.sales}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${x.damage}</td><td>${money(x.damageRate)}</td></tr>`).join("")||`<tr><td colspan="8">à¦†à¦œà¦•à§‡à¦° à¦•à§‹à¦¨à§‹ Delivery Entry à¦¨à§‡à¦‡à¥¤</td></tr>`;
- const prior=rows.length?rows.map(x=>x.record_date):[];
- page("DSR DELIVERY REPORT",`<div class="panel">
- <div style="text-align:center"><h2 style="margin:0;color:var(--green)">VAI VAI TRADERS</h2><h3 style="margin:5px 0 14px">DSR DELIVERY REPORT</h3></div>
- <div class="sr-top" style="margin-top:0"><div class="sr-person"><h2 style="font-size:23px">${esc(m.member_name)}</h2></div><div style="text-align:right"><span class="muted" style="font-weight:bold">NET SALES</span><div style="font-size:30px;font-weight:800;color:var(--green)">${money(netSales)}</div></div></div>
- <div class="tablewrap"><table style="min-width:0"><tbody><tr><th>DATE</th><th>AREA</th></tr><tr><td>${esc(date)}</td><td>â€”</td></tr><tr><th>MEMO NO.</th><th>SR</th></tr><tr><td>â€”</td><td>â€”</td></tr></tbody></table></div>
- <h3 class="section-title">PRODUCT DETAILS</h3><div class="tablewrap"><table><thead><tr><th>Product Name</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Rate</th></tr></thead><tbody>${productRows}</tbody></table></div>
- <h3 class="section-title">CALCULATION DETAILS</h3><div class="tablewrap"><table style="min-width:0"><tbody>
- <tr><td>Sales Amount</td><td style="text-align:right">${money(salesAmount)}</td></tr><tr><td>Damage Amount (âˆ’)</td><td style="text-align:right">${money(damageAmount)}</td></tr><tr><th>Net Sales (=)</th><th style="text-align:right">${money(netSales)}</th></tr><tr><td>Cash (âˆ’)</td><td style="text-align:right">${money(cash)}</td></tr><tr><th>DSR Due (=)</th><th style="text-align:right">${money(dsrDue)}</th></tr>
- </tbody></table></div>
- <p class="muted">Area, Memo No., SR, Toll, Others à¦“ SR Due à¦à¦–à¦¨à§‹ à¦à¦¨à§à¦Ÿà§à¦°à¦¿/à¦¸à¦‚à¦°à¦•à§à¦·à¦£à§‡à¦° à¦¬à§à¦¯à¦¬à¦¸à§à¦¥à¦¾ à¦¨à¦¾ à¦¥à¦¾à¦•à¦¾à§Ÿ à¦†à¦ªà¦¾à¦¤à¦¤ à¦¦à§‡à¦–à¦¾à¦¨à§‹ à¦¹à§Ÿà¦¨à¦¿ à¦¬à¦¾ à¦«à¦¾à¦à¦•à¦¾ à¦°à¦¾à¦–à¦¾ à¦¹à§Ÿà§‡à¦›à§‡à¥¤</p>
- <div class="actions"><button class="light" onclick="openMember(${JSON.stringify(memberId)})">DSR Dashboard</button></div>
- </div>`);
 }
 function downloadTodayDeliveryCSV(){
  const rows=daily.filter(x=>x.record_date===today());
@@ -311,9 +289,9 @@ function openSalesEntry(){
 }
 function salesProductOptions(){const list=products.filter(p=>String(p.group_id)===$("dGroup").value&&p.is_active!==false);$("dProduct").innerHTML=list.map(p=>`<option value="${p.id}">${esc(p.product_name)}</option>`).join("");salesRateFill();}
 function salesRateFill(){const p=products.find(p=>String(p.id)===$("dProduct").value);$("dRate").value=p?.rate||0;salesCalc();}
-function salesCalc(){const q=Math.max(0,num($("dOut")?.value)-num($("dReturn")?.value));if($("dSalesQty"))$("dSalesQty").textContent=q;$("dSalesAmount").textContent="Sales amount: "+money(q*num($("dRate").value));}
+function salesCalc(){const q=Math.max(0,num($("dOut")?.value)-num($("dReturn")?.value)-num($("dDamage")?.value));if($("dSalesQty"))$("dSalesQty").textContent=q;$("dSalesAmount").textContent="Sales amount: "+money(q*num($("dRate").value));}
 async function saveDailyRecord(){
- const product_id=num($("dProduct").value),member_id=num($("dMember").value),p=products.find(x=>x.id===product_id),delivery_out=num($("dOut").value),return_good=num($("dReturn").value),damage_qty=num($("dDamage").value),sales_qty=delivery_out-return_good,cash_received=num($("dCash").value),record_date=$("dDate").value;
+ const product_id=num($("dProduct").value),member_id=num($("dMember").value),p=products.find(x=>x.id===product_id),delivery_out=num($("dOut").value),return_good=num($("dReturn").value),damage_qty=num($("dDamage").value),sales_qty=delivery_out-return_good-damage_qty,cash_received=num($("dCash").value),record_date=$("dDate").value;
  if(!p||!member_id||sales_qty<0||!record_date)return msg("salesMsg","Please check the entry. Sales quantity cannot be negative.",true);
  const opening_stock=num(p.stock);
  const r=await db.from("daily_records").insert({record_date,member_id,product_id,opening_stock,delivery_out,sales_qty,return_good,damage_qty,cash_received,notes:$("dNotes").value.trim()});
@@ -361,10 +339,10 @@ function openMember(id){
  const isDSR=String(activeMember.member_type||"").trim().toUpperCase()==="DSR";
  const rows=daily.filter(x=>String(x.member_id)===String(id));
  const rateFor=x=>num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
- const due=rows.reduce((s,x)=>s+(num(x.sales_qty)*rateFor(x)-num(x.damage_qty)*rateFor(x)-num(x.cash_received)),0);
+ const due=rows.reduce((s,x)=>s+num(x.sales_qty)*rateFor(x)-num(x.cash_received),0);
  const todayDelivery=rows.filter(x=>x.record_date===today()).reduce((s,x)=>s+num(x.delivery_out),0);
  const month=today().slice(0,7);
- const monthlySales=rows.filter(x=>String(x.record_date||"").startsWith(month)).reduce((s,x)=>s+(num(x.sales_qty)-num(x.damage_qty))*rateFor(x),0);
+ const monthlySales=rows.filter(x=>String(x.record_date||"").startsWith(month)).reduce((s,x)=>s+num(x.sales_qty)*rateFor(x),0);
  const n=String(activeMember.member_name||"").trim().toUpperCase();
  const srGroup=n==="SHAHIN"?"CHOCO CHOCO":n==="NURNOBI"?"LACCHI":(n==="ALOMGIR"||n==="ELAHI")?"DAL":(activeMember.group_id?groupName(activeMember.group_id):"SR");
 
@@ -379,7 +357,7 @@ function openMember(id){
   rows.forEach(x=>{
    const d=x.record_date;
    if(!byDate.has(d))byDate.set(d,{date:d,cash:0,due:0});
-   const item=byDate.get(d);item.cash+=num(x.cash_received);item.due+=num(x.sales_qty)*rateFor(x)-num(x.damage_qty)*rateFor(x)-num(x.cash_received);
+   const item=byDate.get(d);item.cash+=num(x.cash_received);item.due+=num(x.sales_qty)*rateFor(x)-num(x.cash_received);
   });
   attendance.filter(a=>String(a.member_id)===String(id)).forEach(a=>{
    if(!byDate.has(a.attendance_date))byDate.set(a.attendance_date,{date:a.attendance_date,cash:0,due:0});
@@ -387,7 +365,7 @@ function openMember(id){
   const dateRows=[...byDate.values()].sort((a,b)=>b.date.localeCompare(a.date));
   const attendanceRows=dateRows.map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.cash)}</td><td>${money(x.due)}</td><td><span class="attendance-pill ${attendanceByDate.get(x.date)==="Present"?"present":attendanceByDate.get(x.date)==="Absent"?"absent":"unmarked"}">${esc(attendanceByDate.get(x.date)||"Not marked")}</span></td></tr>`).join("");
   const ownerControl=owner()?`<div class="panel"><div class="topline"><div><b>Mark Attendance</b><p class="muted">Select a date and mark Present or Absent.</p></div><input id="attendanceDate" type="date" value="${localToday()}" max="${localToday()}" style="max-width:190px"></div><div class="actions"><button onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Present')">Present</button><button class="danger" onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Absent')">Absent</button></div><p id="attendanceMsg" class="msg"></p></div>`:"";
-  page("DSR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>DSR</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today" role="button" tabindex="0" style="cursor:pointer" onclick="openDSRDeliveryReport(${JSON.stringify(activeMember.id)})"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month" role="button" tabindex="0" style="cursor:pointer" onclick="openSRMonthlySales(${JSON.stringify(activeMember.id)})"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="present-box"><span>PRESENT</span><b>${presentDays} Days</b></div>${ownerControl}<div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>ATTENDANCE</th></tr></thead><tbody>${attendanceRows||"<tr><td colspan='4'>No records found.</td></tr>"}</tbody></table></div></div>`);
+  page("DSR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>DSR</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today" role="button" tabindex="0" style="cursor:pointer" onclick="openSRTodayDelivery(${JSON.stringify(activeMember.id)})"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month" role="button" tabindex="0" style="cursor:pointer" onclick="openSRMonthlySales(${JSON.stringify(activeMember.id)})"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="present-box"><span>PRESENT</span><b>${presentDays} Days</b></div>${ownerControl}<div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>ATTENDANCE</th></tr></thead><tbody>${attendanceRows||"<tr><td colspan='4'>No records found.</td></tr>"}</tbody></table></div></div>`);
   return;
  }
 
