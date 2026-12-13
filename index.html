@@ -35,6 +35,18 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .present-box{background:#fff;border:1px solid var(--line);border-left:5px solid var(--green2);border-radius:11px;padding:15px 18px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}.present-box span{font-size:13px;font-weight:800;color:var(--muted)}.present-box b{font-size:24px;color:var(--green)}.attendance-pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}.attendance-pill.present{background:#dff2e4;color:#176238}.attendance-pill.absent{background:#fde6e6;color:#a32929}.attendance-pill.unmarked{background:#eef1ef;color:#637168}
 
 .summary-grid{display:grid;grid-template-columns:1.35fr .9fr;gap:14px;margin-top:14px;align-items:stretch}.summary-row{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:#f5f7f5;color:#24352b;margin:5px 0;padding:13px 14px;border:1px solid #e3eae4}.summary-row b{color:#075b35}.summary-row{cursor:default}.summary-row.summary-link{cursor:pointer;transition:background .15s}.summary-row.summary-link:hover{background:#e8f2eb}.floor-stock-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.floor-stock-head h3{margin:0}.floor-stock-head input{width:min(320px,100%);margin:0}.total-box{display:flex;flex-direction:column;justify-content:center;gap:12px;border:2px solid #16834c;background:#fff}.total-box span{font-size:13px;color:#607268;font-weight:bold}.total-box strong{font-size:30px;color:#087943}.group-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.group-page-head{margin:4px 0 14px}.summary-box{min-width:0}@media(max-width:700px){.summary-grid{grid-template-columns:1fr}.total-box strong{font-size:26px}}
+
+.entry-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.entry-product{border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0;background:#fbfdfb}
+.entry-product-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.entry-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.entry-product-grid input,.entry-product-grid select{margin-bottom:8px}
+.entry-summary{background:#f1f7f3;border:1px solid #d6e8da;border-radius:10px;padding:15px;margin-top:14px}
+.entry-summary-row{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px solid #dce9df}
+.entry-summary-row:last-child{border-bottom:0;font-weight:800}
+.entry-summary-row strong{color:var(--green)}
+@media(max-width:650px){.entry-meta-grid,.entry-product-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -333,25 +345,135 @@ async function saveStockMovement(){
  if(u.error)return msg("stockMsg","Movement saved but product stock update failed: "+u.error.message,true);
  msg("stockMsg",movement_type==="stock_out"?"Stock Out saved. Floor stock reduced.":"Saved successfully. Floor stock updated.");await refreshAll();
 }
+let salesEntryRows=[];
 function openSalesEntry(){
  const people=members.filter(m=>m.is_active!==false);
- page("Daily Sales Entry",`<div class="panel"><div class="grid2"><div><label>Date</label><input id="dDate" type="date" value="${today()}"></div><div><label>SR / DSR</label><select id="dMember">${people.map(m=>`<option value="${m.id}">${esc(m.member_name)} (${esc(m.member_type)})</option>`).join("")}</select></div></div><label>Group</label><select id="dGroup" onchange="salesProductOptions()">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><label>Product</label><select id="dProduct" onchange="salesRateFill()"></select><div class="grid3"><div><label>Delivery Out</label><input id="dOut" type="number" min="0" value="0" oninput="salesCalc()"></div><div><label>Good Return</label><input id="dReturn" type="number" min="0" value="0" oninput="salesCalc()"></div><div><label>Damage Qty</label><input id="dDamage" type="number" min="0" value="0" oninput="salesCalc()"></div></div><div class="grid2"><div><label>Rate</label><input id="dRate" type="number" min="0" step=".01" value="0" oninput="salesCalc()"></div><div><label>Cash Received</label><input id="dCash" type="number" min="0" step=".01" value="0"></div></div><div class="stat">Calculated Sales Quantity<b id="dSalesQty">0</b><span id="dSalesAmount" class="muted"></span></div><label>Notes</label><textarea id="dNotes"></textarea><div class="actions"><button onclick="saveDailyRecord()">Save Daily Record</button></div><p id="salesMsg" class="msg"></p><p class="muted">This form saves one product/member row to daily_records. Existing records are not overwritten.</p></div>`);
- salesProductOptions();
+ const srPeople=people.filter(m=>String(m.member_type||"").toUpperCase()==="SR");
+ const dsrPeople=people.filter(m=>String(m.member_type||"").toUpperCase()==="DSR");
+ const groupOptions=groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("");
+ page("Daily Sales Entry",`<div class="panel">
+ <h3 class="section-title">REPORT INFORMATION</h3>
+ <div class="entry-meta-grid">
+  <div><label>Date</label><input id="dDate" type="date" value="${today()}"></div>
+  <div><label>Van</label><select id="dVan"><option>Van 1</option><option>Van 2</option><option>Others</option></select></div>
+  <div><label>Memo No.</label><input id="dMemo" type="text" placeholder="Enter memo number"></div>
+  <div><label>Area</label><input id="dArea" type="text" placeholder="Enter area"></div>
+  <div><label>SR</label><select id="dSR"><option value="">No SR</option>${srPeople.map(m=>`<option value="${m.id}">${esc(m.member_name)}</option>`).join("")}</select></div>
+  <div><label>DSR</label><select id="dDSR"><option value="">No DSR</option>${dsrPeople.map(m=>`<option value="${m.id}">${esc(m.member_name)}</option>`).join("")}</select></div>
+ </div>
+ <h3 class="section-title">PRODUCT DETAILS</h3>
+ <div id="salesProductRows"></div>
+ <div class="actions"><button type="button" class="light" onclick="addSalesEntryRow()">+ Add Another Product</button></div>
+ <h3 class="section-title">AMOUNT SUMMARY</h3>
+ <div class="entry-summary" id="salesEntrySummary">
+  <div class="entry-summary-row"><span>Total Amount</span><strong id="sumTotal">0.00</strong></div>
+  <div class="entry-summary-row"><span>Damage Amount</span><strong id="sumDamage">0.00</strong></div>
+  <div class="entry-summary-row"><b>Net Sales</b><strong id="sumNet">0.00</strong></div>
+  <div class="entry-summary-row"><label for="dToll">Toll (-)</label><input id="dToll" type="number" min="0" step=".01" value="0" oninput="salesSummaryCalc()"></div>
+  <div class="entry-summary-row"><span>Balance</span><strong id="sumAfterToll">0.00</strong></div>
+  <div class="entry-summary-row"><label for="dOthers">Others (-)</label><input id="dOthers" type="number" min="0" step=".01" value="0" oninput="salesSummaryCalc()"></div>
+  <div class="entry-summary-row"><span>Balance</span><strong id="sumAfterOthers">0.00</strong></div>
+  <div class="entry-summary-row"><label for="dCash">Cash (-)</label><input id="dCash" type="number" min="0" step=".01" value="0" oninput="salesSummaryCalc()"></div>
+  <div class="entry-summary-row"><span>Balance</span><strong id="sumAfterCash">0.00</strong></div>
+  <div class="entry-summary-row"><label for="dSRDue">SR Due (-)</label><input id="dSRDue" type="number" min="0" step=".01" value="0" oninput="salesSummaryCalc()"></div>
+  <div class="entry-summary-row"><span>Balance</span><strong id="sumAfterSR">0.00</strong></div>
+  <div class="entry-summary-row"><span>DSR Due</span><strong id="sumDSRDue">0.00</strong></div>
+  <div class="entry-summary-row"><b>FINAL BALANCE</b><strong id="sumFinal">0.00</strong></div>
+ </div>
+ <label>Notes</label><textarea id="dNotes" placeholder="Write notes here..."></textarea>
+ <div class="actions"><button onclick="saveDailyRecord()">Save Daily Entry</button></div>
+ <p id="salesMsg" class="msg"></p>
+ <p class="muted">Each product is saved as a separate daily record. Van, memo, area, toll, others and SR due are currently form-only because the existing daily_records table has no matching columns.</p>
+ </div>`);
+ salesEntryRows=[];
+ addSalesEntryRow();
 }
-function salesProductOptions(){const list=products.filter(p=>String(p.group_id)===$("dGroup").value&&p.is_active!==false);$("dProduct").innerHTML=list.map(p=>`<option value="${p.id}">${esc(p.product_name)}</option>`).join("");salesRateFill();}
-function salesRateFill(){const p=products.find(p=>String(p.id)===$("dProduct").value);$("dRate").value=p?.rate||0;salesCalc();}
-function salesCalc(){const q=Math.max(0,num($("dOut")?.value)-num($("dReturn")?.value)-num($("dDamage")?.value));if($("dSalesQty"))$("dSalesQty").textContent=q;$("dSalesAmount").textContent="Sales amount: "+money(q*num($("dRate").value));}
+function salesProductOptionsForRow(index){
+ const row=salesEntryRows[index];if(!row)return;
+ const groupId=$(`dGroup_${index}`)?.value;
+ const list=products.filter(p=>String(p.group_id)===String(groupId)&&p.is_active!==false);
+ const select=$(`dProduct_${index}`);
+ if(select){select.innerHTML=list.map(p=>`<option value="${p.id}">${esc(p.product_name)}</option>`).join("");salesRateFillRow(index);}
+}
+function addSalesEntryRow(){
+ const index=salesEntryRows.length;
+ salesEntryRows.push({index});
+ const groupOptions=groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("");
+ $("salesProductRows").insertAdjacentHTML("beforeend",`<div class="entry-product" id="salesRow_${index}">
+  <div class="entry-product-head"><h4>Product ${index+1}</h4><button type="button" class="danger" onclick="removeSalesEntryRow(${index})">Remove</button></div>
+  <div class="entry-product-grid">
+   <div><label>Entry Type</label><select id="dEntryType_${index}"><option value="SR">SR</option><option value="DSR">DSR</option><option value="OTHER">Other</option></select></div>
+   <div><label>Group</label><select id="dGroup_${index}" onchange="salesProductOptionsForRow(${index})">${groupOptions}</select></div>
+   <div style="grid-column:1/-1"><label>Product Name</label><select id="dProduct_${index}" onchange="salesRateFillRow(${index})"></select></div>
+   <div><label>Delivery Out</label><input id="dOut_${index}" type="number" min="0" value="0" oninput="salesSummaryCalc()"></div>
+   <div><label>Good Return</label><input id="dReturn_${index}" type="number" min="0" value="0" oninput="salesSummaryCalc()"></div>
+   <div><label>Sales (Auto)</label><input id="dSales_${index}" readonly value="0"></div>
+   <div><label>Rate</label><input id="dRate_${index}" type="number" min="0" step=".01" value="0" oninput="salesSummaryCalc()"></div>
+   <div><label>Amount (Auto)</label><input id="dAmount_${index}" readonly value="0.00"></div>
+   <div><label>Damage Qty</label><input id="dDamage_${index}" type="number" min="0" value="0" oninput="salesSummaryCalc()"></div>
+   <div><label>Damage Rate</label><input id="dDamageRate_${index}" type="number" min="0" step=".01" value="0" oninput="salesSummaryCalc()"></div>
+   <div><label>Damage Amount (Auto)</label><input id="dDamageAmount_${index}" readonly value="0.00"></div>
+  </div>
+ </div>`);
+ salesProductOptionsForRow(index);
+ salesSummaryCalc();
+}
+function removeSalesEntryRow(index){
+ const el=$(`salesRow_${index}`);if(el)el.remove();
+ salesEntryRows=salesEntryRows.filter(x=>x.index!==index);
+ salesSummaryCalc();
+}
+function salesRateFillRow(index){
+ const p=products.find(p=>String(p.id)===$(`dProduct_${index}`)?.value);
+ $(`dRate_${index}`).value=p?.rate||0;
+ $(`dDamageRate_${index}`).value=p?.rate||0;
+ salesSummaryCalc();
+}
+function salesSummaryCalc(){
+ let total=0,damageTotal=0;
+ for(const item of salesEntryRows){
+  const i=item.index;if(!$(`salesRow_${i}`))continue;
+  const out=num($(`dOut_${i}`)?.value),ret=num($(`dReturn_${i}`)?.value);
+  const sales=Math.max(0,out-ret),rate=num($(`dRate_${i}`)?.value);
+  const damage=num($(`dDamage_${i}`)?.value),damageRate=num($(`dDamageRate_${i}`)?.value);
+  const amount=sales*rate,damageAmount=damage*damageRate;
+  if($(`dSales_${i}`))$(`dSales_${i}`).value=sales;
+  if($(`dAmount_${i}`))$(`dAmount_${i}`).value=money(amount);
+  if($(`dDamageAmount_${i}`))$(`dDamageAmount_${i}`).value=money(damageAmount);
+  total+=amount;damageTotal+=damageAmount;
+ }
+ const net=total-damageTotal,toll=num($("dToll")?.value),others=num($("dOthers")?.value),cash=num($("dCash")?.value),srDue=num($("dSRDue")?.value);
+ const a=net-toll,b=a-others,c=b-cash,d=c-srDue;
+ const put=(id,v)=>{if($(id))$(id).textContent=money(v);};
+ put("sumTotal",total);put("sumDamage",damageTotal);put("sumNet",net);put("sumAfterToll",a);put("sumAfterOthers",b);put("sumAfterCash",c);put("sumAfterSR",d);put("sumDSRDue",d);put("sumFinal",0);
+}
 async function saveDailyRecord(){
- const product_id=num($("dProduct").value),member_id=num($("dMember").value),p=products.find(x=>x.id===product_id),delivery_out=num($("dOut").value),return_good=num($("dReturn").value),damage_qty=num($("dDamage").value),sales_qty=delivery_out-return_good-damage_qty,cash_received=num($("dCash").value),record_date=$("dDate").value;
- if(!p||!member_id||sales_qty<0||!record_date)return msg("salesMsg","Please check the entry. Sales quantity cannot be negative.",true);
- const opening_stock=num(p.stock);
- const r=await db.from("daily_records").insert({record_date,member_id,product_id,opening_stock,delivery_out,sales_qty,return_good,damage_qty,cash_received,notes:$("dNotes").value.trim()});
- if(r.error)return msg("salesMsg",r.error.message,true);
- // Deduct delivery out from floor stock. Good returns are returned to floor stock.
- const next=Math.max(0,opening_stock-delivery_out+return_good);
- const u=await db.from("products").update({stock:next}).eq("id",product_id);
- if(u.error)return msg("salesMsg","Daily row saved but stock update failed: "+u.error.message,true);
- msg("salesMsg","Daily record saved.");await refreshAll();
+ const record_date=$("dDate").value;
+ if(!record_date)return msg("salesMsg","Please select a date.",true);
+ const entries=salesEntryRows.filter(x=>$(`salesRow_${x.index}`));
+ if(!entries.length)return msg("salesMsg","Add at least one product.",true);
+ const payloads=[];
+ for(const item of entries){
+  const i=item.index,product_id=num($(`dProduct_${i}`)?.value),p=products.find(x=>String(x.id)===String(product_id));
+  const type=$(`dEntryType_${i}`)?.value;
+  const member_id=type==="SR"?num($("dSR").value):type==="DSR"?num($("dDSR").value):null;
+  const delivery_out=num($(`dOut_${i}`).value),return_good=num($(`dReturn_${i}`).value),damage_qty=num($(`dDamage_${i}`).value);
+  const sales_qty=delivery_out-return_good;
+  if(!p||sales_qty<0)return msg("salesMsg","Check product and quantities. Sales cannot be negative.",true);
+  if(type!=="OTHER"&&!member_id)return msg("salesMsg",`Select ${type} for Product ${i+1}.`,true);
+  payloads.push({p,product_id,member_id,delivery_out,return_good,damage_qty,sales_qty});
+ }
+ for(let n=0;n<payloads.length;n++){
+  const x=payloads[n],opening_stock=num(x.p.stock);
+  const r=await db.from("daily_records").insert({record_date,member_id:x.member_id,product_id:x.product_id,opening_stock,delivery_out:x.delivery_out,sales_qty:x.sales_qty,return_good:x.return_good,damage_qty:x.damage_qty,cash_received:n===0?num($("dCash").value):0,notes:$("dNotes").value.trim()});
+  if(r.error)return msg("salesMsg",`Product ${n+1} save failed: ${r.error.message}`,true);
+  const next=Math.max(0,opening_stock-x.delivery_out+x.return_good);
+  const u=await db.from("products").update({stock:next}).eq("id",x.product_id);
+  if(u.error)return msg("salesMsg",`Product ${n+1} saved, but stock update failed: ${u.error.message}`,true);
+  x.p.stock=next;
+ }
+ msg("salesMsg","Daily product entries saved.");
+ await refreshAll();
 }
 async function openTeam(name){
  const kind=String(name||"").trim().toUpperCase();
