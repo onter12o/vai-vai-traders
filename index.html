@@ -170,7 +170,7 @@ function openCard(type,id,name){
 }
 function openDeliveryTeamList(){
  const vans=["Van 1","Van 2","Others"];
- const tile=name=>`<div class="sr-tile" role="button" tabindex="0" onclick="openVanDeliveryReport(${JSON.stringify(name)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVanDeliveryReport(${JSON.stringify(name)});}"><h3>${esc(name)}</h3><p>Open delivery report</p></div>`;
+ const tile=name=>`<div class="sr-tile" role="button" tabindex="0" onclick="openVanDeliveryReport('${esc(name)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVanDeliveryReport('${esc(name)}');}"><h3>${esc(name)}</h3><p>Open delivery report</p></div>`;
  page("TODAY'S DELIVERY REPORT",`<div class="panel"><div class="sr-list">${vans.map(tile).join("")}</div></div>`);
 }
 function openVanDeliveryReport(vanName,reportDate=today()){
