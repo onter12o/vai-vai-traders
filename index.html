@@ -170,10 +170,7 @@ function openCard(type,id,name){
 }
 function openDeliveryTeamList(){
  const active=(members||[]).filter(m=>m.is_active!==false);
- const ordered=[
-  ...active.filter(m=>String(m.member_type||"").trim().toUpperCase()==="SR"),
-  ...active.filter(m=>String(m.member_type||"").trim().toUpperCase()==="DSR")
- ];
+ const ordered=active.filter(m=>String(m.member_type||"").trim().toUpperCase()==="DSR");
  const tile=m=>`<div class="sr-tile" role="button" tabindex="0" onclick="openMember(${JSON.stringify(m.id)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMember(${JSON.stringify(m.id)});}"><h3>${esc(m.member_name)}</h3></div>`;
  page("TODAY'S DELIVERY REPORT",`<div class="panel"><div class="sr-list">${ordered.map(tile).join("")||`<p class="muted">No active members found.</p>`}</div></div>`);
 }
