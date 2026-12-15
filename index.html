@@ -347,6 +347,7 @@ async function saveStockMovement(){
  msg("stockMsg",movement_type==="stock_out"?"Stock Out saved. Floor stock reduced.":"Saved successfully. Floor stock updated.");await refreshAll();
 }
 let salesEntryRows=[];
+let salesPreviewRows=[];
 function selectedMembers(kind){return [...document.querySelectorAll(`.member-check[data-kind="${kind}"]:checked`)].map(x=>x.value).filter(Boolean);}
 function toggleNoMember(kind,box){
  const checks=[...document.querySelectorAll(`.member-check[data-kind="${kind}"]`)];
@@ -375,6 +376,9 @@ function openSalesEntry(){
  <h3 class="section-title">PRODUCT DETAILS</h3>
  <div id="salesProductRows"></div>
  <div class="actions"><button type="button" class="light" onclick="addSalesEntryRow()">+ Add Another Product</button></div>
+ <h3 class="section-title">PRODUCT PREVIEW</h3>
+ <div id="salesPreview" class="panel"><p class="muted">à¦à¦–à¦¨à§‹ à¦•à§‹à¦¨à§‹ à¦ªà¦£à§à¦¯ Preview-à¦¤à§‡ à¦¯à§‹à¦— à¦•à¦°à¦¾ à¦¹à§Ÿà¦¨à¦¿à¥¤ Product Details à¦¥à§‡à¦•à§‡ â€œAdd to Previewâ€ à¦šà¦¾à¦ªà§à¦¨à¥¤</p></div>
+ <div class="actions"><button type="button" onclick="saveDailyRecord()">Save Preview to Today's Delivery</button></div>
  <h3 class="section-title">AMOUNT SUMMARY</h3>
  <div class="entry-summary" id="salesEntrySummary">
   <div class="entry-summary-row"><span>Total Amount</span><strong id="sumTotal">0.00</strong></div>
@@ -392,12 +396,13 @@ function openSalesEntry(){
   <div class="entry-summary-row"><b>FINAL BALANCE</b><strong id="sumFinal">0.00</strong></div>
  </div>
  <label>Notes</label><textarea id="dNotes" placeholder="Write notes here..."></textarea>
- <div class="actions"><button onclick="saveDailyRecord()">Save Daily Entry</button></div>
  <p id="salesMsg" class="msg"></p>
  <p class="muted">Each product is saved as a separate daily record. Van, memo, area, toll, others and SR due are currently form-only because the existing daily_records table has no matching columns.</p>
  </div>`);
  salesEntryRows=[];
+ salesPreviewRows=[];
  addSalesEntryRow();
+ renderSalesPreview();
 }
 function salesProductOptionsForRow(index){
  const row=salesEntryRows[index];if(!row)return;
@@ -425,6 +430,7 @@ function addSalesEntryRow(){
    <div><label>Damage Rate</label><input id="dDamageRate_${index}" type="number" min="0" step=".01" value="0" oninput="salesSummaryCalc()"></div>
    <div><label>Damage Amount (Auto)</label><input id="dDamageAmount_${index}" readonly value="0.00"></div>
   </div>
+  <div class="actions"><button type="button" class="light" onclick="addProductToPreview(${index})">Add to Preview</button></div>
  </div>`);
  salesProductOptionsForRow(index);
  salesSummaryCalc();
@@ -458,36 +464,46 @@ function salesSummaryCalc(){
  const put=(id,v)=>{if($(id))$(id).textContent=money(v);};
  put("sumTotal",total);put("sumDamage",damageTotal);put("sumNet",net);put("sumAfterToll",a);put("sumAfterOthers",b);put("sumAfterCash",c);put("sumAfterSR",d);put("sumDSRDue",d);put("sumFinal",0);
 }
+function addProductToPreview(index){
+ const i=index,product_id=$(`dProduct_${i}`)?.value,p=products.find(x=>String(x.id)===String(product_id));
+ const type=$(`dEntryType_${i}`)?.value||"OTHER";
+ const chosen=type==="SR"?selectedMembers("SR"):type==="DSR"?selectedMembers("DSR"):[];
+ const out=num($(`dOut_${i}`)?.value),ret=num($(`dReturn_${i}`)?.value),damage=num($(`dDamage_${i}`)?.value);
+ const sales=out-ret,rate=num($(`dRate_${i}`)?.value),damageRate=num($(`dDamageRate_${i}`)?.value);
+ if(!p||sales<0)return msg("salesMsg","Check product and quantities. Sales cannot be negative.",true);
+ if(type!=="OTHER"&&!chosen.length)return msg("salesMsg",`Select at least one ${type}, or choose Other.`,true);
+ if(chosen.length>1)return msg("salesMsg",`This product has multiple ${type}s selected. The current database supports one member per product record; database linking is needed before saving multiple members.`,true);
+ const row={key:Date.now()+Math.random(),type,member_id:chosen.length?chosen[0]:null,member_name:chosen.length?memberName(chosen[0]):(type==="OTHER"?"Other":"No member"),product_id:p.id,product_name:p.product_name,group_name:groupName(p.group_id),out,ret,sales,rate,amount:sales*rate,damage,damageRate,damageAmount:damage*damageRate};
+ salesPreviewRows.push(row);renderSalesPreview();
+ msg("salesMsg",`${p.product_name} added to Preview. Check the line below, then save the Preview.`);
+}
+function removeSalesPreviewRow(key){salesPreviewRows=salesPreviewRows.filter(x=>String(x.key)!==String(key));renderSalesPreview();}
+function renderSalesPreview(){
+ const el=$("salesPreview");if(!el)return;
+ if(!salesPreviewRows.length){el.innerHTML='<p class="muted">à¦à¦–à¦¨à§‹ à¦•à§‹à¦¨à§‹ à¦ªà¦£à§à¦¯ Preview-à¦¤à§‡ à¦¯à§‹à¦— à¦•à¦°à¦¾ à¦¹à§Ÿà¦¨à¦¿à¥¤ Product Details à¦¥à§‡à¦•à§‡ â€œAdd to Previewâ€ à¦šà¦¾à¦ªà§à¦¨à¥¤</p>';return;}
+ el.innerHTML=`<div class="tablewrap"><table><thead><tr><th>Product</th><th>Entry Type</th><th>Member</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th><th>Action</th></tr></thead><tbody>${salesPreviewRows.map(x=>`<tr><td>${esc(x.product_name)}</td><td>${esc(x.type)}</td><td>${esc(x.member_name)}</td><td>${x.out}</td><td>${x.ret}</td><td>${x.sales}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${x.damage}</td><td>${money(x.damageAmount)}</td><td><button type="button" class="danger" onclick="removeSalesPreviewRow('${x.key}')">Remove</button></td></tr>`).join("")}</tbody></table></div><p><b>Preview products: ${salesPreviewRows.length}</b></p>`;
+}
 async function saveDailyRecord(){
  const record_date=$("dDate").value;
  if(!record_date)return msg("salesMsg","Please select a date.",true);
- const entries=salesEntryRows.filter(x=>$(`salesRow_${x.index}`));
- if(!entries.length)return msg("salesMsg","Add at least one product.",true);
- const payloads=[];
- for(const item of entries){
-  const i=item.index,product_id=num($(`dProduct_${i}`)?.value),p=products.find(x=>String(x.id)===String(product_id));
-  const type=$(`dEntryType_${i}`)?.value;
-  const chosen=type==="SR"?selectedMembers("SR"):type==="DSR"?selectedMembers("DSR"):[];
-  const delivery_out=num($(`dOut_${i}`).value),return_good=num($(`dReturn_${i}`).value),damage_qty=num($(`dDamage_${i}`).value);
-  const sales_qty=delivery_out-return_good;
-  if(!p||sales_qty<0)return msg("salesMsg","Check product and quantities. Sales cannot be negative.",true);
-  if(type!=="OTHER"&&!chosen.length)return msg("salesMsg",`Select at least one ${type}, or choose Other for Product ${i+1}.`,true);
-  if(chosen.length>1)return msg("salesMsg",`You selected ${chosen.length} ${type}s. Multi-member selection is ready, but the current daily_records table stores only one member_id per product row. To save multiple SR/DSR assignments correctly without duplicating sales or stock, the Supabase database needs a linked-member table first.`,true);
-  const member_id=chosen.length===1?num(chosen[0]):null;
-  payloads.push({p,product_id,member_id,delivery_out,return_good,damage_qty,sales_qty});
- }
- for(let n=0;n<payloads.length;n++){
-  const x=payloads[n],opening_stock=num(x.p.stock);
-  const r=await db.from("daily_records").insert({record_date,member_id:x.member_id,product_id:x.product_id,opening_stock,delivery_out:x.delivery_out,sales_qty:x.sales_qty,return_good:x.return_good,damage_qty:x.damage_qty,cash_received:n===0?num($("dCash").value):0,notes:$("dNotes").value.trim()});
-  if(r.error)return msg("salesMsg",`Product ${n+1} save failed: ${r.error.message}`,true);
-  const next=Math.max(0,opening_stock-x.delivery_out+x.return_good);
+ if(!salesPreviewRows.length)return msg("salesMsg","à¦†à¦—à§‡ Product Details à¦¥à§‡à¦•à§‡ à¦ªà¦£à§à¦¯ Add to Preview à¦•à¦°à§à¦¨à¥¤",true);
+ const cash=num($("dCash").value),notes=$("dNotes").value.trim();
+ for(let n=0;n<salesPreviewRows.length;n++){
+  const x=salesPreviewRows[n],p=products.find(z=>String(z.id)===String(x.product_id));
+  if(!p)return msg("salesMsg",`${x.product_name} is no longer available.`,true);
+  const opening_stock=num(p.stock);
+  const r=await db.from("daily_records").insert({record_date,member_id:x.member_id?num(x.member_id):null,product_id:x.product_id,opening_stock,delivery_out:x.out,sales_qty:x.sales,return_good:x.ret,damage_qty:x.damage,cash_received:n===0?cash:0,notes});
+  if(r.error)return msg("salesMsg",`Preview item ${n+1} save failed: ${r.error.message}`,true);
+  const next=Math.max(0,opening_stock-x.out+x.ret);
   const u=await db.from("products").update({stock:next}).eq("id",x.product_id);
-  if(u.error)return msg("salesMsg",`Product ${n+1} saved, but stock update failed: ${u.error.message}`,true);
-  x.p.stock=next;
+  if(u.error)return msg("salesMsg",`Preview item ${n+1} saved, but stock update failed: ${u.error.message}`,true);
+  p.stock=next;
  }
- msg("salesMsg","Daily product entries saved.");
+ salesPreviewRows=[];renderSalesPreview();
+ msg("salesMsg","Preview successfully saved. Entries are now available in Today's Delivery Report.");
  await refreshAll();
 }
+
 async function openTeam(name){
  const kind=String(name||"").trim().toUpperCase();
  if(kind!=="SR" && kind!=="DSR") return;
