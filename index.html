@@ -407,7 +407,7 @@ function openSalesEntry(){
  renderSalesPreview();
 }
 function salesProductOptionsForRow(index){
- const row=salesEntryRows[index];if(!row)return;
+ const row=salesEntryRows.find(x=>x.index===index);if(!row)return;
  const groupId=$(`dGroup_${index}`)?.value;
  const list=products.filter(p=>String(p.group_id)===String(groupId)&&p.is_active!==false);
  const select=$(`dProduct_${index}`);
@@ -470,12 +470,13 @@ function addProductToPreview(index){
  const i=index,product_id=$(`dProduct_${i}`)?.value,p=products.find(x=>String(x.id)===String(product_id));
  const type=$(`dEntryType_${i}`)?.value||"OTHER";
  const chosen=type==="SR"?selectedMembers("SR"):type==="DSR"?selectedMembers("DSR"):[];
+ const noMemberChecked=type==="SR"?!!document.querySelector('.member-check[data-kind="SR"][value=""]:checked'):type==="DSR"?!!document.querySelector('.member-check[data-kind="DSR"][value=""]:checked'):false;
  const out=num($(`dOut_${i}`)?.value),ret=num($(`dReturn_${i}`)?.value),damage=num($(`dDamage_${i}`)?.value);
  const sales=out-ret,rate=num($(`dRate_${i}`)?.value),damageRate=num($(`dDamageRate_${i}`)?.value);
- if(!p||sales<0)return msg("salesMsg","Check product and quantities. Sales cannot be negative.",true);
- if(type!=="OTHER"&&!chosen.length)return msg("salesMsg",`Select at least one ${type}, or choose Other.`,true);
- if(chosen.length>1)return msg("salesMsg",`This product has multiple ${type}s selected. The current database supports one member per product record; database linking is needed before saving multiple members.`,true);
- const row={key:Date.now()+Math.random(),type,member_id:chosen.length?chosen[0]:null,member_name:chosen.length?memberName(chosen[0]):(type==="OTHER"?"Other":"No member"),product_id:p.id,product_name:p.product_name,group_name:groupName(p.group_id),out,ret,sales,rate,amount:sales*rate,damage,damageRate,damageAmount:damage*damageRate};
+ if(!p||sales<0||out<0||ret<0||damage<0)return msg("salesMsg","Check product and quantities. Sales cannot be negative.",true);
+ if(type!=="OTHER"&&!chosen.length&&!noMemberChecked)return msg("salesMsg",`Select ${type} member(s), or tick No ${type}.`,true);
+ if(chosen.length>1)return msg("salesMsg",`Multiple ${type}s are selected. Preview supports them, but final saving needs the member-link database setup. Select one member or No ${type} for now.`,true);
+ const row={key:Date.now()+Math.random(),type,member_id:chosen.length?chosen[0]:null,member_name:chosen.length?memberName(chosen[0]):(type==="OTHER"||noMemberChecked?"No member":"No member"),product_id:p.id,product_name:p.product_name,group_name:groupName(p.group_id),out,ret,sales,rate,amount:sales*rate,damage,damageRate,damageAmount:damage*damageRate};
  salesPreviewRows.push(row);
  // Once a product is added, clear its entry card and open the next numbered product card.
  const currentCard=$("salesRow_"+i);if(currentCard)currentCard.remove();
