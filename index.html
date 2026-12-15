@@ -422,7 +422,6 @@ function addSalesEntryRow(){
  $("salesProductRows").insertAdjacentHTML("beforeend",`<div class="entry-product" id="salesRow_${index}">
   <div class="entry-product-head"><h4>Product ${index+1}</h4><button type="button" class="danger" onclick="removeSalesEntryRow(${index})">Remove</button></div>
   <div class="entry-product-grid">
-   <div><label>Entry Type</label><select id="dEntryType_${index}"><option value="SR">SR</option><option value="DSR">DSR</option><option value="OTHER">Other</option></select></div>
    <div><label>Group</label><select id="dGroup_${index}" onchange="salesProductOptionsForRow(${index})">${groupOptions}</select></div>
    <div style="grid-column:1/-1"><label>Product Name</label><select id="dProduct_${index}" onchange="salesRateFillRow(${index})"></select></div>
    <div><label>Delivery Out</label><input id="dOut_${index}" type="number" min="0" value="0" oninput="salesSummaryCalc()"></div>
@@ -471,14 +470,13 @@ function salesSummaryCalc(){
 }
 function addProductToPreview(index){
  const i=index,product_id=$(`dProduct_${i}`)?.value,p=products.find(x=>String(x.id)===String(product_id));
- const type=$(`dEntryType_${i}`)?.value||"OTHER";
- const chosen=type==="SR"?selectedMembers("SR"):type==="DSR"?selectedMembers("DSR"):[];
- const noMemberChecked=type==="SR"?!!document.querySelector('.member-check[data-kind="SR"][value=""]:checked'):type==="DSR"?!!document.querySelector('.member-check[data-kind="DSR"][value=""]:checked'):false;
+ const srMembers=selectedMembers("SR"),dsrMembers=selectedMembers("DSR");
+ const chosen=[...new Set([...srMembers,...dsrMembers])];
+ const memberLabels=[...srMembers.map(id=>`SR: ${memberName(id)}`),...dsrMembers.map(id=>`DSR: ${memberName(id)}`)];
  const out=num($(`dOut_${i}`)?.value),ret=num($(`dReturn_${i}`)?.value),damage=num($(`dDamage_${i}`)?.value);
  const sales=out-ret,rate=num($(`dRate_${i}`)?.value),damageRate=num($(`dDamageRate_${i}`)?.value);
  if(!p||sales<0||out<0||ret<0||damage<0)return msg("salesMsg","Check product and quantities. Sales cannot be negative.",true);
- if(type!=="OTHER"&&!chosen.length&&!noMemberChecked)return msg("salesMsg",`Select ${type} member(s), or tick No ${type}.`,true);
- const row={key:String(Date.now())+"_"+String(salesPreviewRows.length),type,member_ids:chosen.slice(),member_id:chosen.length?chosen[0]:null,member_name:chosen.length?chosen.map(memberName).join(", "):(type==="OTHER"||noMemberChecked?"No member":"No member"),product_id:p.id,product_name:p.product_name,group_name:groupName(p.group_id),out,ret,sales,rate,amount:sales*rate,damage,damageRate,damageAmount:damage*damageRate};
+ const row={key:String(Date.now())+"_"+String(salesPreviewRows.length),type:"REPORT",member_ids:chosen,member_id:chosen.length===1?chosen[0]:null,member_name:memberLabels.length?memberLabels.join(", "):"No SR / No DSR",product_id:p.id,product_name:p.product_name,group_name:groupName(p.group_id),out,ret,sales,rate,amount:sales*rate,damage,damageRate,damageAmount:damage*damageRate};
  salesPreviewRows.push(row);
  // Once a product is added, clear its entry card and open the next numbered product card.
  const currentCard=$("salesRow_"+i);if(currentCard)currentCard.remove();
@@ -499,7 +497,7 @@ function renderSalesPreview(){
    <div class="entry-product-head"><h4>Product ${index+1}</h4><button type="button" class="danger" onclick="removeSalesPreviewRow('${x.key}')">Remove</button></div>
    <div class="entry-product-grid">
     <div><label>Product Name</label><b>${esc(x.product_name)}</b></div>
-    <div><label>Entry Type / Member</label><b>${esc(x.type)} â€” ${esc(x.member_name)}</b></div>
+    <div><label>Report SR / DSR</label><b>${esc(x.member_name)}</b></div>
     <div><label>Delivery Out</label><b>${x.out}</b></div><div><label>Good Return</label><b>${x.ret}</b></div>
     <div><label>Sales</label><b>${x.sales}</b></div><div><label>Rate</label><b>${money(x.rate)}</b></div>
     <div><label>Amount</label><b>${money(x.amount)}</b></div><div><label>Damage Qty</label><b>${x.damage}</b></div>
@@ -515,8 +513,8 @@ async function saveDailyRecord(){
  const cash=num($("dCash").value),notes=$("dNotes").value.trim();
  for(let n=0;n<salesPreviewRows.length;n++){
   const x=salesPreviewRows[n],p=products.find(z=>String(z.id)===String(x.product_id));
-  if((x.type==="SR"||x.type==="DSR")&&(x.member_ids||[]).length>1){
-   return msg("salesMsg",`Product ${n+1} Preview-à¦¤à§‡ à¦†à¦›à§‡, à¦•à¦¿à¦¨à§à¦¤à§ à¦à¦•à¦¾à¦§à¦¿à¦• ${x.type} à¦¸à¦‚à¦°à¦•à§à¦·à¦£ à¦•à¦°à¦¤à§‡ Supabase-à¦ linked-member table à¦ªà§à¦°à§Ÿà§‹à¦œà¦¨à¥¤ Preview à¦ à¦¿à¦• à¦†à¦›à§‡; à¦à¦–à¦¨ à¦à¦• à¦¸à¦¦à¦¸à§à¦¯ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§‡ Save à¦•à¦°à§à¦¨à¥¤`,true);
+  if((x.member_ids||[]).length>1){
+   return msg("salesMsg",`Product ${n+1} Preview-à¦¤à§‡ à¦†à¦›à§‡, à¦•à¦¿à¦¨à§à¦¤à§ à¦à¦•à¦¾à¦§à¦¿à¦• SR/DSR à¦à¦•à¦‡ à¦°à§‡à¦•à¦°à§à¦¡à§‡ à¦¸à¦‚à¦°à¦•à§à¦·à¦£ à¦•à¦°à¦¤à§‡ Supabase-à¦ linked-member table à¦ªà§à¦°à§Ÿà§‹à¦œà¦¨à¥¤`,true);
   }
   if(!p)return msg("salesMsg",`${x.product_name} is no longer available.`,true);
   const opening_stock=num(p.stock);
