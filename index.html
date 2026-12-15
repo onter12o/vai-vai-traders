@@ -191,17 +191,45 @@ function openDeliveryTeamList(){
  const tile=name=>`<div class="sr-tile" role="button" tabindex="0" onclick="openVanDeliveryReport('${esc(name)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVanDeliveryReport('${esc(name)}');}"><h3>${esc(name)}</h3><p>Open delivery report</p></div>`;
  page("TODAY'S DELIVERY REPORT",`<div class="panel"><div class="sr-list">${vans.map(tile).join("")}</div></div>`);
 }
-function openVanDeliveryReport(vanName,reportDate=today()){
- const reports=deliveryReports.filter(r=>String(r.report_date)===String(reportDate)&&String(r.van)===String(vanName));
- const reportHtml=reports.map(r=>{
-  const items=deliveryReportItems.filter(x=>String(x.report_id)===String(r.id));
-  const links=deliveryReportMembers.filter(x=>String(x.report_id)===String(r.id));
-  const sr=links.filter(x=>x.member_type==='SR').map(x=>x.member_name).join(', ')||'No SR';
-  const dsr=links.filter(x=>x.member_type==='DSR').map(x=>x.member_name).join(', ')||'No DSR';
-  const total=items.reduce((a,x)=>a+num(x.amount),0),damage=items.reduce((a,x)=>a+num(x.damage_amount),0);
-  return `<div class="panel"><div class="topline"><h3>Memo: ${esc(r.memo_no||'-')}</h3><b>${esc(r.area||'-')}</b></div><p><b>SR:</b> ${esc(sr)} &nbsp; <b>DSR:</b> ${esc(dsr)}</p><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_amount)}</td></tr>`).join('')||'<tr><td colspan="9">No products</td></tr>'}</tbody></table></div><div class="entry-summary-row"><b>Total Amount</b><strong>${money(total)}</strong></div><div class="entry-summary-row"><b>Damage Amount</b><strong>${money(damage)}</strong></div><div class="entry-summary-row"><b>Net Sales</b><strong>${money(total-damage)}</strong></div></div>`;
- }).join('')||'<div class="panel">à¦à¦‡ à¦¤à¦¾à¦°à¦¿à¦–à§‡ à¦à¦‡ à¦­à§à¦¯à¦¾à¦¨à§‡ à¦•à§‹à¦¨à§‹ Delivery Report à¦¨à§‡à¦‡à¥¤</div>';
- page(`${vanName} Delivery Report`,`<div class="panel"><label>Report Date</label><input type="date" value="${esc(reportDate)}" onchange="openVanDeliveryReport(${JSON.stringify(vanName)},this.value)"></div>${reportHtml}`);
+async function openVanDeliveryReport(vanName,reportDate=today()){
+ const safeDate=String(reportDate||today()).slice(0,10);
+ const title=`${vanName} Delivery Report`;
+ const datePanel=`<div class="panel"><label>Report Date</label><input type="date" value="${esc(safeDate)}" onchange="openVanDeliveryReport(${JSON.stringify(vanName)},this.value)"><button type="button" class="light" style="margin-left:8px" onclick="openVanDeliveryReport(${JSON.stringify(vanName)},document.querySelector('#pageBody input[type=date]')?.value||${JSON.stringify(safeDate)})">Refresh Report</button></div>`;
+ page(title,`${datePanel}<div class="panel">à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡...</div>`);
+ try{
+  // Fetch the selected date and van directly from Supabase. Do not rely on
+  // the cached deliveryReports array, which can show stale records after date changes.
+  const result=await db.from("delivery_reports").select("*")
+   .eq("report_date",safeDate).eq("van",vanName).order("created_at",{ascending:true});
+  if(result.error)throw result.error;
+  const reports=result.data||[];
+  let items=[],links=[];
+  if(reports.length){
+   const ids=reports.map(r=>r.id);
+   const [itemResult,memberResult]=await Promise.all([
+    db.from("delivery_report_items").select("*").in("report_id",ids),
+    db.from("delivery_report_members").select("*").in("report_id",ids)
+   ]);
+   if(itemResult.error)throw itemResult.error;
+   if(memberResult.error)throw memberResult.error;
+   items=itemResult.data||[];
+   links=memberResult.data||[];
+  }
+  const reportHtml=reports.map(r=>{
+   const reportItems=items.filter(x=>String(x.report_id)===String(r.id));
+   const reportLinks=links.filter(x=>String(x.report_id)===String(r.id));
+   const sr=reportLinks.filter(x=>x.member_type==="SR").map(x=>x.member_name).join(", ")||"No SR";
+   const dsr=reportLinks.filter(x=>x.member_type==="DSR").map(x=>x.member_name).join(", ")||"No DSR";
+   const total=reportItems.reduce((a,x)=>a+num(x.amount),0);
+   const damage=reportItems.reduce((a,x)=>a+num(x.damage_amount),0);
+   return `<div class="panel"><div class="topline"><h3>Memo: ${esc(r.memo_no||"-")}</h3><b>${esc(r.area||"-")}</b></div><p><b>SR:</b> ${esc(sr)} &nbsp; <b>DSR:</b> ${esc(dsr)}</p><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th></tr></thead><tbody>${reportItems.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_amount)}</td></tr>`).join("")||'<tr><td colspan="9">No products</td></tr>'}</tbody></table></div><div class="entry-summary-row"><b>Total Amount</b><strong>${money(total)}</strong></div><div class="entry-summary-row"><b>Damage Amount</b><strong>${money(damage)}</strong></div><div class="entry-summary-row"><b>Net Sales</b><strong>${money(total-damage)}</strong></div></div>`;
+  }).join("")||'<div class="panel">à¦à¦‡ à¦¤à¦¾à¦°à¦¿à¦–à§‡ à¦à¦‡ à¦­à§à¦¯à¦¾à¦¨à§‡ à¦•à§‹à¦¨à§‹ Delivery Report à¦¨à§‡à¦‡à¥¤</div>';
+  // Rebuild the report with the selected date and freshly fetched rows.
+  page(title,`${datePanel}${reportHtml}`);
+ }catch(e){
+  console.error("Van delivery report load failed:",e);
+  page(title,`${datePanel}<div class="panel" style="color:#b91c1c">à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦•à¦°à¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: ${esc(e.message||String(e))}</div>`);
+ }
 }
 function openMemberDeliveryReports(memberId){
  const links=deliveryReportMembers.filter(x=>String(x.member_id)===String(memberId));
