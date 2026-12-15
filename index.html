@@ -193,15 +193,34 @@ function openDeliveryTeamList(){
 }
 function openVanDeliveryReport(vanName,reportDate=today()){
  const reports=deliveryReports.filter(r=>String(r.report_date)===String(reportDate)&&String(r.van)===String(vanName));
+ const dateLabel=reportDate?new Date(reportDate+"T00:00:00").toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"}):"-";
+ const meta=(label,value)=>`<div class="van-meta"><span>${label}</span><b>${esc(value||"-")}</b></div>`;
+ const sum=(label,value,cls="")=>`<div class="van-summary-row ${cls}"><span>${label}</span><b>${money(value)}</b></div>`;
  const reportHtml=reports.map(r=>{
   const items=deliveryReportItems.filter(x=>String(x.report_id)===String(r.id));
   const links=deliveryReportMembers.filter(x=>String(x.report_id)===String(r.id));
-  const sr=links.filter(x=>x.member_type==='SR').map(x=>x.member_name).join(', ')||'No SR';
-  const dsr=links.filter(x=>x.member_type==='DSR').map(x=>x.member_name).join(', ')||'No DSR';
-  const total=items.reduce((a,x)=>a+num(x.amount),0),damage=items.reduce((a,x)=>a+num(x.damage_amount),0);
-  return `<div class="panel"><div class="topline"><h3>Memo: ${esc(r.memo_no||'-')}</h3><b>${esc(r.area||'-')}</b></div><p><b>SR:</b> ${esc(sr)} &nbsp; <b>DSR:</b> ${esc(dsr)}</p><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_amount)}</td></tr>`).join('')||'<tr><td colspan="9">No products</td></tr>'}</tbody></table></div><div class="entry-summary-row"><b>Total Amount</b><strong>${money(total)}</strong></div><div class="entry-summary-row"><b>Damage Amount</b><strong>${money(damage)}</strong></div><div class="entry-summary-row"><b>Net Sales</b><strong>${money(total-damage)}</strong></div></div>`;
- }).join('')||'<div class="panel">à¦à¦‡ à¦¤à¦¾à¦°à¦¿à¦–à§‡ à¦à¦‡ à¦­à§à¦¯à¦¾à¦¨à§‡ à¦•à§‹à¦¨à§‹ Delivery Report à¦¨à§‡à¦‡à¥¤</div>';
- page(`${vanName} Delivery Report`,`<div class="panel"><label>Report Date</label><input type="date" value="${esc(reportDate)}" onchange="openVanDeliveryReport(${JSON.stringify(vanName)},this.value)"></div>${reportHtml}`);
+  const sr=links.filter(x=>x.member_type==="SR").map(x=>x.member_name).join(", ")||"No SR";
+  const dsr=links.filter(x=>x.member_type==="DSR").map(x=>x.member_name).join(", ")||"No DSR";
+  const total=items.reduce((a,x)=>a+num(x.amount),0),damage=items.reduce((a,x)=>a+num(x.damage_amount),0),net=total-damage;
+  const toll=num(r.toll),others=num(r.others),cash=num(r.cash_received),srDue=num(r.sr_due);
+  const b1=net-toll,b2=b1-others,b3=b2-cash,b4=b3-srDue,dsrDue=Math.max(0,b4);
+  return `<section class="van-report">
+   <div class="van-meta-grid">${meta("DATE",dateLabel)}${meta("MEMO NO.",r.memo_no)}${meta("SR",sr)}${meta("DSR",dsr)}</div>
+   <div class="van-meta van-area"><span>AREA</span><b>${esc(r.area||"-")}</b></div>
+   <div class="van-section">PRODUCT DETAILS</div>
+   <div class="van-table-wrap"><table class="van-table"><thead><tr><th>Product Name</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Rate</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_rate)}</td></tr>`).join("")||`<tr><td colspan="8" style="text-align:center">No product records for this report.</td></tr>`}</tbody></table></div>
+   <div class="van-summary"><h3>AMOUNT SUMMARY</h3>${sum("Total Amount",total)}${sum("Damage Amount",damage)}${sum("Net Sales",net,"net")}${sum("Toll (-)",toll)}${sum("Balance",b1,"balance")}${sum("Others (-)",others)}${sum("Balance",b2,"balance")}${sum("Cash (-)",cash)}${sum("Balance",b3,"balance")}${sum("SR Due (-)",srDue)}${sum("Balance",b4,"balance")}${sum("DSR Due",dsrDue)}${sum("FINAL BALANCE",b4-dsrDue,"final")}</div>
+  </section>`;
+ }).join("")||`<div class="panel">à¦à¦‡ à¦¤à¦¾à¦°à¦¿à¦–à§‡ à¦à¦‡ à¦­à§à¦¯à¦¾à¦¨à§‡ à¦•à§‹à¦¨à§‹ Delivery Report à¦¨à§‡à¦‡à¥¤</div>`;
+ const style=`<style>
+ .van-report{background:#fff;border:1px solid #dfe8e1;border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 2px 10px #173d2808}
+ .van-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+ .van-meta{border:1px solid #dfe8e1;border-radius:10px;padding:12px;background:#fff;min-width:0}
+ .van-meta span{display:block;font-size:11px;font-weight:800;color:#718077;letter-spacing:.6px;margin-bottom:6px}.van-meta b{display:block;color:#203329;font-size:16px;overflow-wrap:anywhere}.van-area{margin-bottom:16px}
+ .van-section{font-size:16px;color:#075b35;margin:18px 0 8px;font-weight:800}.van-table-wrap{overflow:auto;border:1px solid #e0e9e2;border-radius:9px}.van-table{border-collapse:collapse;width:100%;min-width:780px;font-size:12px}.van-table th{background:#eaf2ec;color:#294b37;text-align:left;padding:10px 8px;white-space:nowrap}.van-table td{padding:10px 8px;border-bottom:1px solid #e8eee9;white-space:nowrap}.van-summary{margin-top:16px;background:#f1f7f3;border:1px solid #dce9df;border-radius:11px;padding:14px}.van-summary h3{font-size:15px;color:#075b35;margin:0 0 9px}.van-summary-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 2px;color:#365c46;font-size:14px}.van-summary-row b{color:#203329;white-space:nowrap}.van-summary-row.balance{border-top:1px solid #d2e2d6;margin-top:4px;padding-top:10px}.van-summary-row.net{border-top:1px solid #b8d8c4;margin-top:5px;padding-top:11px;color:#173f2a;font-weight:800}.van-summary-row.final{border-top:2px solid #176b45;margin-top:7px;padding-top:12px;color:#075b35;font-weight:900;font-size:15px}.van-summary-row.final b{font-size:21px;color:#075b35}
+ @media(max-width:600px){.van-report{padding:11px}.van-meta{padding:10px}.van-meta b{font-size:14px}}
+ </style>`;
+ page(`${vanName} Delivery Report`,`${style}<div class="panel"><label>Report Date</label><input type="date" value="${esc(reportDate)}" onchange="openVanDeliveryReport(${JSON.stringify(vanName)},this.value)"></div>${reportHtml}`);
 }
 function openMemberDeliveryReports(memberId){
  const links=deliveryReportMembers.filter(x=>String(x.member_id)===String(memberId));
