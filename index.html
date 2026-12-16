@@ -196,17 +196,24 @@ function openDeliveryTeamList(){
  const tile=name=>`<div class="sr-tile" role="button" tabindex="0" onclick="openVanDeliveryReport('${esc(name)}',selectedDeliveryReportDate)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVanDeliveryReport('${esc(name)}',selectedDeliveryReportDate);}"><h3>${esc(name)}</h3><p>Open delivery report</p></div>`;
  page("TODAY'S DELIVERY REPORT",`<div class="panel"><label>Report Date</label><input type="date" value="${esc(selectedDeliveryReportDate)}" onchange="selectedDeliveryReportDate=this.value"><div class="sr-list">${vans.map(tile).join("")}</div></div>`);
 }
+async function refreshVanDeliveryReport(vanName){
+ const date=$("deliveryReportDate")?.value||selectedDeliveryReportDate||deliveryReportToday();
+ const btn=$("refreshDeliveryReportBtn");
+ if(btn){btn.disabled=true;btn.textContent="Loading...";}
+ const status=$("deliveryReportStatus");
+ if(status)status.textContent="à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¿à¦¤ à¦¤à¦¾à¦°à¦¿à¦–à§‡à¦° à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦–à§‹à¦à¦œà¦¾ à¦¹à¦šà§à¦›à§‡...";
+ await openVanDeliveryReport(vanName,date,true);
+}
 async function openVanDeliveryReport(vanName,reportDate=selectedDeliveryReportDate||deliveryReportToday(),replaceCurrent=false){
  const safeDate=String(reportDate||selectedDeliveryReportDate||deliveryReportToday()).slice(0,10);
  selectedDeliveryReportDate=safeDate;
  const title=`${vanName} Delivery Report`;
- const datePanel=`<div class="panel"><label>Report Date</label><input id="deliveryReportDate" type="date" value="${esc(safeDate)}" onchange="openVanDeliveryReport(${JSON.stringify(vanName)},this.value,true)"><button type="button" class="light" style="margin-left:8px" onclick="openVanDeliveryReport(${JSON.stringify(vanName)},document.getElementById('deliveryReportDate')?.value||${JSON.stringify(safeDate)},true)">Refresh Report</button></div>`;
+ const datePanel=`<div class="panel"><label>Report Date</label><input id="deliveryReportDate" type="date" value="${esc(safeDate)}" onchange="openVanDeliveryReport(${JSON.stringify(vanName)},this.value,true)"><button id="refreshDeliveryReportBtn" type="button" class="light" style="margin-left:8px" onclick="refreshVanDeliveryReport(${JSON.stringify(vanName)})">Refresh Report</button><p id="deliveryReportStatus" class="muted" aria-live="polite">à¦¤à¦¾à¦°à¦¿à¦–: ${esc(safeDate)} | à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦•à¦°à¦¤à§‡ Refresh Report à¦šà¦¾à¦ªà§à¦¨à¥¤</p></div>`;
  const renderReportBody=html=>{ $("pageTitle").textContent=title; $("pageBody").innerHTML=html; };
- if(replaceCurrent) renderReportBody(`${datePanel}<div class="panel">Ã Â¦Â°Ã Â¦Â¿Ã Â¦ÂªÃ Â§â€¹Ã Â¦Â°Ã Â§ÂÃ Â¦Å¸ Ã Â¦Â²Ã Â§â€¹Ã Â¦Â¡ Ã Â¦Â¹Ã Â¦Å¡Ã Â§ÂÃ Â¦â€ºÃ Â§â€¡...</div>`);
- else page(title,`${datePanel}<div class="panel">Ã Â¦Â°Ã Â¦Â¿Ã Â¦ÂªÃ Â§â€¹Ã Â¦Â°Ã Â§ÂÃ Â¦Å¸ Ã Â¦Â²Ã Â§â€¹Ã Â¦Â¡ Ã Â¦Â¹Ã Â¦Å¡Ã Â§ÂÃ Â¦â€ºÃ Â§â€¡...</div>`);
+ if(replaceCurrent) renderReportBody(`${datePanel}<div class="panel" aria-live="polite">à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡...</div>`);
+ else page(title,`${datePanel}<div class="panel" aria-live="polite">à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡...</div>`);
  try{
-  // Fetch the selected date and van directly from Supabase. Do not rely on
-  // the cached deliveryReports array, which can show stale records after date changes.
+  // Always query the selected report date and the currently opened van directly from Supabase.
   const result=await db.from("delivery_reports").select("*")
    .eq("report_date",safeDate).eq("van",vanName).order("created_at",{ascending:true});
   if(result.error)throw result.error;
@@ -230,13 +237,13 @@ async function openVanDeliveryReport(vanName,reportDate=selectedDeliveryReportDa
    const dsr=reportLinks.filter(x=>x.member_type==="DSR").map(x=>x.member_name).join(", ")||"No DSR";
    const total=reportItems.reduce((a,x)=>a+num(x.amount),0);
    const damage=reportItems.reduce((a,x)=>a+num(x.damage_amount),0);
-   return `<div class="panel"><div class="topline"><h3>Memo: ${esc(r.memo_no||"-")}</h3><b>${esc(r.area||"-")}</b></div><p><b>SR:</b> ${esc(sr)} &nbsp; <b>DSR:</b> ${esc(dsr)}</p><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th></tr></thead><tbody>${reportItems.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_amount)}</td></tr>`).join("")||'<tr><td colspan="9">No products</td></tr>'}</tbody></table></div><div class="entry-summary-row"><b>Total Amount</b><strong>${money(total)}</strong></div><div class="entry-summary-row"><b>Damage Amount</b><strong>${money(damage)}</strong></div><div class="entry-summary-row"><b>Net Sales</b><strong>${money(total-damage)}</strong></div></div>`;
-  }).join("")||'<div class="panel">Ã Â¦ÂÃ Â¦â€¡ Ã Â¦Â¤Ã Â¦Â¾Ã Â¦Â°Ã Â¦Â¿Ã Â¦â€“Ã Â§â€¡ Ã Â¦ÂÃ Â¦â€¡ Ã Â¦Â­Ã Â§ÂÃ Â¦Â¯Ã Â¦Â¾Ã Â¦Â¨Ã Â§â€¡ Ã Â¦â€¢Ã Â§â€¹Ã Â¦Â¨Ã Â§â€¹ Delivery Report Ã Â¦Â¨Ã Â§â€¡Ã Â¦â€¡Ã Â¥Â¤</div>';
-  // Rebuild the report with the selected date and freshly fetched rows.
-  renderReportBody(`${datePanel}${reportHtml}`);
+   return `<div class="panel"><div class="topline"><h3>Memo: ${esc(r.memo_no||"-")}</h3><b>${esc(r.area||"-")}</b></div><p><b>SR:</b> ${esc(sr)} &nbsp; <b>DSR:</b> ${esc(dsr)}</p><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th></tr></thead><tbody>${reportItems.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_amount)}</td></tr>`).join("")||'<tr><td colspan="9">à¦•à§‹à¦¨à§‹ à¦ªà¦£à§à¦¯à§‡à¦° à¦¤à¦¥à§à¦¯ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤</td></tr>'}</tbody></table></div><div class="entry-summary-row"><b>Total Amount</b><strong>${money(total)}</strong></div><div class="entry-summary-row"><b>Damage Amount</b><strong>${money(damage)}</strong></div><div class="entry-summary-row"><b>Net Sales</b><strong>${money(total-damage)}</strong></div></div>`;
+  }).join("");
+  const status=reports.length?`<div class="panel" style="color:#166534">${reports.length}à¦Ÿà¦¿ à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦—à§‡à¦›à§‡ â€” ${esc(vanName)}, ${esc(safeDate)}</div>`:`<div class="panel" style="color:#92400e">${esc(safeDate)} à¦¤à¦¾à¦°à¦¿à¦–à§‡ ${esc(vanName)}-à¦à¦° à¦•à§‹à¦¨à§‹ Delivery Report à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ à¦…à¦¨à§à¦¯ à¦­à§à¦¯à¦¾à¦¨à§‡à¦° à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦¦à§‡à¦–à¦¤à§‡ Back à¦—à¦¿à§Ÿà§‡ Van à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨à¥¤</div>`;
+  renderReportBody(`${datePanel}${status}${reportHtml}`);
  }catch(e){
   console.error("Van delivery report load failed:",e);
-  renderReportBody(`${datePanel}<div class="panel" style="color:#b91c1c">Ã Â¦Â°Ã Â¦Â¿Ã Â¦ÂªÃ Â§â€¹Ã Â¦Â°Ã Â§ÂÃ Â¦Å¸ Ã Â¦Â²Ã Â§â€¹Ã Â¦Â¡ Ã Â¦â€¢Ã Â¦Â°Ã Â¦Â¾ Ã Â¦Â¯Ã Â¦Â¾Ã Â§Å¸Ã Â¦Â¨Ã Â¦Â¿: ${esc(e.message||String(e))}</div>`);
+  renderReportBody(`${datePanel}<div class="panel" style="color:#b91c1c">à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦•à¦°à¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: ${esc(e.message||String(e))}</div>`);
  }
 }
 function openMemberDeliveryReports(memberId){
