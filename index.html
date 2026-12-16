@@ -82,6 +82,7 @@ let activeGroup=null, activeMember=null;
 let deliveryReports=[], deliveryReportItems=[], deliveryReportMembers=[];
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+const deliveryReportToday=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const localToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
 const money=n=>Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=n=>Number(n||0);
@@ -89,7 +90,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const owner=()=>profile?.role==="owner";
 function msg(id,text,error=false){const el=$(id);if(el){el.textContent=text;el.className=error?"msg error":"msg";}}
 let navigationStack=[];
-let selectedDeliveryReportDate=today();
+let selectedDeliveryReportDate=deliveryReportToday();
 function page(title,html,hint=""){
  // Save the currently visible screen so Back returns exactly one level.
  if(!$ ("contentPage").classList.contains("hidden")){
@@ -190,16 +191,16 @@ function openCard(type,id,name){
 function openDeliveryTeamList(){
  // Reset to the browser's local date whenever Today's Delivery Report is opened.
  // The date picker can still be changed to view any previous date.
- selectedDeliveryReportDate=today();
+ selectedDeliveryReportDate=deliveryReportToday();
  const vans=["Van 1","Van 2","Others"];
  const tile=name=>`<div class="sr-tile" role="button" tabindex="0" onclick="openVanDeliveryReport('${esc(name)}',selectedDeliveryReportDate)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVanDeliveryReport('${esc(name)}',selectedDeliveryReportDate);}"><h3>${esc(name)}</h3><p>Open delivery report</p></div>`;
  page("TODAY'S DELIVERY REPORT",`<div class="panel"><label>Report Date</label><input type="date" value="${esc(selectedDeliveryReportDate)}" onchange="selectedDeliveryReportDate=this.value"><div class="sr-list">${vans.map(tile).join("")}</div></div>`);
 }
-async function openVanDeliveryReport(vanName,reportDate=selectedDeliveryReportDate||today(),replaceCurrent=false){
- const safeDate=String(reportDate||selectedDeliveryReportDate||today()).slice(0,10);
+async function openVanDeliveryReport(vanName,reportDate=selectedDeliveryReportDate||deliveryReportToday(),replaceCurrent=false){
+ const safeDate=String(reportDate||selectedDeliveryReportDate||deliveryReportToday()).slice(0,10);
  selectedDeliveryReportDate=safeDate;
  const title=`${vanName} Delivery Report`;
- const datePanel=`<div class="panel"><label>Report Date</label><input type="date" value="${esc(safeDate)}" onchange="openVanDeliveryReport(${JSON.stringify(vanName)},this.value,true)"><button type="button" class="light" style="margin-left:8px" onclick="openVanDeliveryReport(${JSON.stringify(vanName)},document.querySelector('#pageBody input[type=date]')?.value||${JSON.stringify(safeDate)},true)">Refresh Report</button></div>`;
+ const datePanel=`<div class="panel"><label>Report Date</label><input id="deliveryReportDate" type="date" value="${esc(safeDate)}" onchange="openVanDeliveryReport(${JSON.stringify(vanName)},this.value,true)"><button type="button" class="light" style="margin-left:8px" onclick="openVanDeliveryReport(${JSON.stringify(vanName)},document.getElementById('deliveryReportDate')?.value||${JSON.stringify(safeDate)},true)">Refresh Report</button></div>`;
  const renderReportBody=html=>{ $("pageTitle").textContent=title; $("pageBody").innerHTML=html; };
  if(replaceCurrent) renderReportBody(`${datePanel}<div class="panel">Ã Â¦Â°Ã Â¦Â¿Ã Â¦ÂªÃ Â§â€¹Ã Â¦Â°Ã Â§ÂÃ Â¦Å¸ Ã Â¦Â²Ã Â§â€¹Ã Â¦Â¡ Ã Â¦Â¹Ã Â¦Å¡Ã Â§ÂÃ Â¦â€ºÃ Â§â€¡...</div>`);
  else page(title,`${datePanel}<div class="panel">Ã Â¦Â°Ã Â¦Â¿Ã Â¦ÂªÃ Â§â€¹Ã Â¦Â°Ã Â§ÂÃ Â¦Å¸ Ã Â¦Â²Ã Â§â€¹Ã Â¦Â¡ Ã Â¦Â¹Ã Â¦Å¡Ã Â§ÂÃ Â¦â€ºÃ Â§â€¡...</div>`);
