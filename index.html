@@ -48,6 +48,26 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .entry-summary-row strong{color:var(--green)}
 @media(max-width:650px){.entry-meta-grid,.entry-product-grid{grid-template-columns:1fr}}
 
+
+/* Product Preview: spreadsheet-style rows and columns */
+#salesPreview{padding:0;overflow:hidden}
+.sales-preview-table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:9px;background:#fff}
+.sales-preview-table{border-collapse:collapse;width:100%;min-width:1180px;margin:0;font-size:13px}
+.sales-preview-table th,.sales-preview-table td{padding:11px 10px;border:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+.sales-preview-table th{background:#eaf2ec;color:#075b35;font-weight:800;text-align:center}
+.sales-preview-table td{text-align:center}
+.sales-preview-table td.product-name{text-align:left;font-weight:700;min-width:150px}
+.sales-preview-table td.member-name{text-align:left;min-width:180px;white-space:normal}
+.sales-preview-table tbody tr:nth-child(even){background:#f8fbf9}
+.sales-preview-table tfoot td{background:#f1f7f3;font-weight:800;color:#075b35}
+.sales-preview-count{font-weight:700;margin:10px 2px 0;color:var(--green)}
+.sales-preview-remove{background:var(--red);padding:7px 10px;border-radius:6px}
+@media(max-width:650px){
+ #salesPreview{padding:0}
+ .sales-preview-table{min-width:1180px;font-size:12px}
+ .sales-preview-table th,.sales-preview-table td{padding:9px 8px}
+}
+
 </style>
 </head>
 <body>
@@ -159,7 +179,7 @@ function groupPhotoFor(name){
 }
 function renderHome(){
  $("welcome").textContent="Welcome, "+(profile?.full_name||"User");
- $("roleText").textContent="Account: "+profile.role.toUpperCase()+" ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ "+(owner()?"Full access":"View only");
+ $("roleText").textContent="Account: "+profile.role.toUpperCase()+" | "+(owner()?"Full access":"View only");
  const todayRows=daily.filter(x=>x.record_date===today());
  const sales=todayRows.reduce((s,x)=>s+num(x.sales_qty)*num(products.find(p=>p.id===x.product_id)?.rate),0);
  const stockValue=products.reduce((s,p)=>s+num(p.stock)*num(p.rate),0);
@@ -174,7 +194,7 @@ function renderHome(){
   cards.unshift(["TODAY'S DELIVERY REPORT","todayDeliveryReport",null]);
   cards.push(["Cash","cash",null],["Owner Private Folder","private",null],["Manage Products","products",null],["Manage Team","teamManage",null],["Daily Sales Entry","sales",null],["Stock In / Adjustment","stock",null],["Reports","reports",null]);
  }
- $("homeCards").innerHTML=cards.map(c=>{const photo=c[1]==="group"?groupPhotoFor(c[2]?.group_name||c[0]):"";return `<div class="card ${c[1]==="group"?"group-card ":""}${c[1]==="todayDeliveryReport"?"delivery-report-card":""}" onclick="${c[1]==="todayDeliveryReport"?"openDeliveryTeamList()":`openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')`}">${photo?`<img class="group-photo" src="${photo}" alt="${esc(c[0])}" loading="lazy" onerror="this.style.display='none'">`:""}<h3>${esc(c[0])}</h3>${c[1]==="group"?`<p>Stock ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ Damage ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ Sales ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ History</p>`:c[1]==="todayDeliveryReport"?``:`<p>Open ${esc(c[0])}</p>`}</div>`;}).join("");
+ $("homeCards").innerHTML=cards.map(c=>{const photo=c[1]==="group"?groupPhotoFor(c[2]?.group_name||c[0]):"";return `<div class="card ${c[1]==="group"?"group-card ":""}${c[1]==="todayDeliveryReport"?"delivery-report-card":""}" onclick="${c[1]==="todayDeliveryReport"?"openDeliveryTeamList()":`openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')`}">${photo?`<img class="group-photo" src="${photo}" alt="${esc(c[0])}" loading="lazy" onerror="this.style.display='none'">`:""}<h3>${esc(c[0])}</h3>${c[1]==="group"?`<p>Stock â€¢ Damage â€¢ Sales â€¢ History</p>`:c[1]==="todayDeliveryReport"?``:`<p>Open ${esc(c[0])}</p>`}</div>`;}).join("");
 }
 function openCard(type,id,name){
  if(type==="todayDeliveryReport"){openDeliveryTeamList();return;}
@@ -535,21 +555,34 @@ function removeSalesPreviewRow(key){salesPreviewRows=salesPreviewRows.filter(x=>
 function renderSalesPreview(){
  const el=$("salesPreview");if(!el)return;
  if(!salesPreviewRows.length){
-  el.innerHTML='<p class="muted">No products added yet. Enter a product above and tap ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œAdd to PreviewÃƒÂ¢Ã¢â€šÂ¬Ã‚Â.</p>';
+  el.innerHTML='<p class="muted" style="padding:14px">No products added yet. Enter a product above and tap "Add to Preview".</p>';
   return;
  }
- el.innerHTML=`<div class="sales-preview-list">${salesPreviewRows.map((x,index)=>`
-  <div class="entry-product sales-preview-item">
-   <div class="entry-product-head"><h4>Product ${index+1}</h4><button type="button" class="danger" onclick="removeSalesPreviewRow('${x.key}')">Remove</button></div>
-   <div class="entry-product-grid">
-    <div><label>Product Name</label><b>${esc(x.product_name)}</b></div>
-    <div><label>Report SR / DSR</label><b>${esc(x.member_name)}</b></div>
-    <div><label>Delivery Out</label><b>${x.out}</b></div><div><label>Good Return</label><b>${x.ret}</b></div>
-    <div><label>Sales</label><b>${x.sales}</b></div><div><label>Rate</label><b>${money(x.rate)}</b></div>
-    <div><label>Amount</label><b>${money(x.amount)}</b></div><div><label>Damage Qty</label><b>${x.damage}</b></div>
-    <div><label>Damage Rate</label><b>${money(x.damageRate)}</b></div><div><label>Damage Amount</label><b>${money(x.damageAmount)}</b></div>
-   </div>
-  </div>`).join("")}</div><p><b>Preview products: ${salesPreviewRows.length}</b></p>`;
+ const totalSalesQty=salesPreviewRows.reduce((s,x)=>s+num(x.sales),0);
+ const totalAmount=salesPreviewRows.reduce((s,x)=>s+num(x.amount),0);
+ const totalDamageQty=salesPreviewRows.reduce((s,x)=>s+num(x.damage),0);
+ const totalDamageAmount=salesPreviewRows.reduce((s,x)=>s+num(x.damageAmount),0);
+ el.innerHTML=`<div class="sales-preview-table-wrap">
+  <table class="sales-preview-table">
+   <thead><tr>
+    <th>#</th><th>Product Name</th><th>Report SR / DSR</th><th>Delivery Out</th><th>Good Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage Qty</th><th>Damage Rate</th><th>Damage Amount</th><th>Action</th>
+   </tr></thead>
+   <tbody>${salesPreviewRows.map((x,index)=>`
+    <tr>
+     <td>${index+1}</td>
+     <td class="product-name">${esc(x.product_name)}</td>
+     <td class="member-name">${esc(x.member_name)}</td>
+     <td>${num(x.out)}</td><td>${num(x.ret)}</td><td><b>${num(x.sales)}</b></td>
+     <td>${money(x.rate)}</td><td><b>${money(x.amount)}</b></td>
+     <td>${num(x.damage)}</td><td>${money(x.damageRate)}</td><td>${money(x.damageAmount)}</td>
+     <td><button type="button" class="danger sales-preview-remove" onclick="removeSalesPreviewRow('${x.key}')">Remove</button></td>
+    </tr>`).join("")}</tbody>
+   <tfoot><tr>
+    <td colspan="5">TOTAL</td><td>${totalSalesQty}</td><td>â€”</td><td>${money(totalAmount)}</td>
+    <td>${totalDamageQty}</td><td>â€”</td><td>${money(totalDamageAmount)}</td><td>${salesPreviewRows.length} items</td>
+   </tr></tfoot>
+  </table>
+ </div><p class="sales-preview-count">Preview products: ${salesPreviewRows.length}</p>`;
 }
 
 async function saveDailyRecord(){
