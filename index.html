@@ -203,7 +203,7 @@ function renderHome(){
  ];
  if(owner()){
   cards.unshift(["TODAY'S DELIVERY REPORT","todayDeliveryReport",null]);
-  cards.push(["Cash","cash",null],["Owner Private Folder","private",null],["Manage Products","products",null],["Manage Team","teamManage",null],["Daily Sales Entry","sales",null],["Stock In / Adjustment","stock",null],["Reports","reports",null]);
+  cards.push(["Cash","cash",null],["Owner Private Folder","private",null],["Manage Products","products",null],["Manage Team","teamManage",null],["Daily Sales Entry","sales",null],["Stock In / Adjustment","stock",null],["Reports","reports",null],["Damage Return","damageReturn",null]);
  }
  $("homeCards").innerHTML=cards.map(c=>{const photo=c[1]==="group"?groupPhotoFor(c[2]?.group_name||c[0]):"";return `<div class="card ${c[1]==="group"?"group-card ":""}${c[1]==="todayDeliveryReport"?"delivery-report-card":""}" onclick="${c[1]==="todayDeliveryReport"?"openDeliveryTeamList()":`openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')`}">${photo?`<img class="group-photo" src="${photo}" alt="${esc(c[0])}" loading="lazy" onerror="this.style.display='none'">`:""}<h3>${esc(c[0])}</h3>${c[1]==="group"?`<p>Stock - Damage - Sales - History</p>`:c[1]==="todayDeliveryReport"?`<p>Open Van 1 - Van 2 - Others</p>`:`<p>Open ${esc(c[0])}</p>`}</div>`;}).join("");
 }
@@ -218,6 +218,7 @@ function openCard(type,id,name){
  if(type==="cash"){openCash();return;}
  if(type==="private"){openPrivate();return;}
  if(type==="reports"){openReports();return;}
+ if(type==="damageReturn"){openDamageReturnFolder();return;}
 }
 function openDeliveryTeamList(){
  // Reset to the browser's local date whenever Today's Delivery Report is opened.
@@ -350,7 +351,12 @@ function groupDamageRows(){
  });
  // Damage source 2: separate Stock Entry Damage records.
  movements.filter(m=>String(m.group_id)===gid&&m.movement_type==="damaged").forEach(m=>out.push({date:m.movement_date,product_id:m.product_id,quantity:num(m.quantity),rate:num(m.rate)||groupRate(m.product_id),source:"Stock Entry Damage"}));
- return out;
+ // Damage Return records reduce pending damage only; original damage history is retained.
+ const returned={};
+ movements.filter(m=>String(m.group_id)===gid&&m.movement_type==="damage_return").forEach(m=>{const k=String(m.product_id);returned[k]=(returned[k]||0)+num(m.quantity);});
+ const damaged={};
+ out.forEach(x=>{const k=String(x.product_id);if(!damaged[k])damaged[k]={product_id:x.product_id,quantity:0,rate:x.rate};damaged[k].quantity+=x.quantity;});
+ return Object.values(damaged).map(x=>({...x,quantity:Math.max(0,x.quantity-(returned[String(x.product_id)]||0)),source:"Pending Damage"})).filter(x=>x.quantity>0);
 }
 function todayDeliveryReportRows(){
  const todays=deliveryReports.filter(r=>String(r.report_date)===String(deliveryReportToday()));
@@ -403,9 +409,30 @@ function filterFloorStock(){
 function floorStockTable(rows){return `<div class="tablewrap"><table><thead><tr><th>Product</th><th>Stock</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.product_name)}</td><td>${num(p.stock)}</td><td>${money(p.rate)}</td><td>${money(num(p.stock)*num(p.rate))}</td></tr>`).join("")||"<tr><td colspan=4>No floor stock.</td></tr>"}</tbody></table></div>`;}
 function stockView(){const rows=groupProducts(),amount=rows.reduce((s,p)=>s+num(p.stock)*num(p.rate),0);groupPage("Floor Stock",`${groupHeader("Floor Stock")}<div class="panel"><div class="stat">TOTAL FLOOR STOCK AMOUNT<b>${money(amount)}</b></div>${floorStockTable(rows)}</div>`);}
 function damageView(){
- const detail=groupDamageRows(),totals={};detail.forEach(x=>{const k=String(x.product_id);totals[k]=(totals[k]||0)+x.quantity;});
- const amount=detail.reduce((s,x)=>s+x.quantity*x.rate,0);
- groupPage("Damage",`${groupHeader("Damage")}<div class="panel"><div class="stat">TOTAL DAMAGE AMOUNT<b>${money(amount)}</b></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${Object.entries(totals).map(([id,q])=>{const rate=groupRate(id);return `<tr><td>${esc(products.find(p=>String(p.id)===id)?.product_name||"Unknown")}</td><td>${q}</td><td>${money(rate)}</td><td>${money(q*rate)}</td></tr>`}).join("")||"<tr><td colspan=4>No damage records.</td></tr>"}</tbody></table></div></div>`);
+ const detail=groupDamageRows(),amount=detail.reduce((s,x)=>s+x.quantity*x.rate,0);
+ groupPage("Damage",`${groupHeader("Damage")}<div class="panel"><div class="stat">PENDING DAMAGE AMOUNT<b>${money(amount)}</b></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Pending Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${detail.map(x=>`<tr><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name||"Unknown")}</td><td>${x.quantity}</td><td>${money(x.rate)}</td><td>${money(x.quantity*x.rate)}</td></tr>`).join("")||"<tr><td colspan=4>No pending damage.</td></tr>"}</tbody></table></div></div>`);
+}
+function allPendingDamage(){
+ const previous=activeGroup,totals={};
+ groups.forEach(g=>{activeGroup=g;groupDamageRows().forEach(x=>{const k=String(x.product_id);if(!totals[k])totals[k]={product_id:x.product_id,quantity:0,rate:x.rate};totals[k].quantity+=x.quantity;});});
+ activeGroup=previous;return totals;
+}
+function openDamageReturnFolder(){
+ if(!owner())return alert("Only Owner can access Damage Return.");
+ const pending=allPendingDamage();
+ const options=products.filter(p=>p.is_active!==false&&num(pending[String(p.id)]?.quantity)>0).map(p=>`<option value="${p.id}">${esc(groupName(p.group_id))} â€” ${esc(p.product_name)} â€” Pending: ${num(pending[String(p.id)].quantity)}</option>`).join("");
+ const historyRows=movements.filter(m=>m.movement_type==="damage_return").sort((a,b)=>String(b.movement_date).localeCompare(String(a.movement_date)));
+ page("Damage Return",`<div class="panel"><h3>Damage Return</h3><p class="muted">à¦¨à¦·à§à¦Ÿ à¦ªà¦£à§à¦¯ à¦¸à¦°à¦¿à§Ÿà§‡ à¦«à§‡à¦²à¦²à§‡ à¦à¦–à¦¾à¦¨à§‡ à¦ªà¦°à¦¿à¦®à¦¾à¦£ à¦²à¦¿à¦–à§à¦¨à¥¤ à¦à¦¤à§‡ à¦¶à§à¦§à§ Damage Summary à¦•à¦®à¦¬à§‡; Floor Stock à¦ªà¦°à¦¿à¦¬à¦°à§à¦¤à¦¨ à¦¹à¦¬à§‡ à¦¨à¦¾à¥¤</p><label>Product</label><select id="drProduct">${options||'<option value="">No pending damage products</option>'}</select><label>Return Quantity</label><input id="drQty" type="number" min=".01" step=".01"><label>Date</label><input id="drDate" type="date" value="${today()}"><label>Note</label><textarea id="drNote" placeholder="à¦¯à§‡à¦®à¦¨: à¦¨à¦·à§à¦Ÿ à¦ªà¦£à§à¦¯ à¦§à§à¦¬à¦‚à¦¸ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡ / à¦¸à¦°à¦¿à§Ÿà§‡ à¦«à§‡à¦²à¦¾ à¦¹à§Ÿà§‡à¦›à§‡"></textarea><button class="danger" onclick="saveDamageReturn()" ${options?'':'disabled'}>Save Damage Return</button><p id="damageReturnMsg" class="msg"></p></div><div class="panel"><h3>Damage Return History</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Group</th><th>Product</th><th>Quantity</th><th>Note</th></tr></thead><tbody>${historyRows.map(x=>`<tr><td>${esc(x.movement_date)}</td><td>${esc(groupName(x.group_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name||"Unknown")}</td><td>${num(x.quantity)}</td><td>${esc(x.notes||"-")}</td></tr>`).join("")||"<tr><td colspan=5>No Damage Return records.</td></tr>"}</tbody></table></div></div>`);
+}
+async function saveDamageReturn(){
+ if(!owner())return msg("damageReturnMsg","Only Owner can save Damage Return.",true);
+ const product_id=num($("drProduct")?.value),p=products.find(x=>String(x.id)===String(product_id)),quantity=num($("drQty")?.value),movement_date=$("drDate")?.value,notes=$("drNote")?.value.trim();
+ if(!p||quantity<=0||!movement_date)return msg("damageReturnMsg","Enter valid product, quantity and date.",true);
+ const pending=num(allPendingDamage()[String(product_id)]?.quantity);
+ if(quantity>pending)return msg("damageReturnMsg",`Return quantity cannot exceed pending damage (${pending}).`,true);
+ const r=await db.from("stock_movements").insert({group_id:p.group_id,product_id,movement_type:"damage_return",quantity,rate:num(p.rate),movement_date,notes});
+ if(r.error)return msg("damageReturnMsg","Save failed: "+r.error.message,true);
+ await refreshAll();openDamageReturnFolder();
 }
 function undeliveredView(){
  const d=groupSummaryData(),saved=d.hasManualUndelivered;
