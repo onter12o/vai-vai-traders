@@ -196,26 +196,27 @@ function openDeliveryTeamList(){
  const tile=name=>`<div class="sr-tile" role="button" tabindex="0" onclick="openVanDeliveryReport('${esc(name)}',selectedDeliveryReportDate)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openVanDeliveryReport('${esc(name)}',selectedDeliveryReportDate);}"><h3>${esc(name)}</h3><p>Open delivery report</p></div>`;
  page("TODAY'S DELIVERY REPORT",`<div class="panel"><label>Report Date</label><input type="date" value="${esc(selectedDeliveryReportDate)}" onchange="selectedDeliveryReportDate=this.value"><div class="sr-list">${vans.map(tile).join("")}</div></div>`);
 }
-async function refreshVanDeliveryReport(vanName){
- const date=$("deliveryReportDate")?.value||selectedDeliveryReportDate||deliveryReportToday();
- const btn=$("refreshDeliveryReportBtn");
- if(btn){btn.disabled=true;btn.textContent="Loading...";}
- const status=$("deliveryReportStatus");
- if(status)status.textContent="à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¿à¦¤ à¦¤à¦¾à¦°à¦¿à¦–à§‡à¦° à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦–à§‹à¦à¦œà¦¾ à¦¹à¦šà§à¦›à§‡...";
- await openVanDeliveryReport(vanName,date,true);
+let deliveryReportRequestToken=0;
+function deliveryReportDatePanel(vanName,date){
+ return `<div class="panel"><label>Report Date</label><input id="deliveryReportDate" type="date" value="${esc(date)}" onchange="refreshVanDeliveryReport(${JSON.stringify(vanName)},this.value)"><button id="refreshDeliveryReportBtn" type="button" class="light" style="margin-left:8px" onclick="refreshVanDeliveryReport(${JSON.stringify(vanName)})">Refresh Report</button><p id="deliveryReportStatus" class="muted" aria-live="polite">Selected date: ${esc(date)}. Press Refresh Report to load.</p></div>`;
 }
-async function openVanDeliveryReport(vanName,reportDate=selectedDeliveryReportDate||deliveryReportToday(),replaceCurrent=false){
- const safeDate=String(reportDate||selectedDeliveryReportDate||deliveryReportToday()).slice(0,10);
- selectedDeliveryReportDate=safeDate;
- const title=`${vanName} Delivery Report`;
- const datePanel=`<div class="panel"><label>Report Date</label><input id="deliveryReportDate" type="date" value="${esc(safeDate)}" onchange="openVanDeliveryReport(${JSON.stringify(vanName)},this.value,true)"><button id="refreshDeliveryReportBtn" type="button" class="light" style="margin-left:8px" onclick="refreshVanDeliveryReport(${JSON.stringify(vanName)})">Refresh Report</button><p id="deliveryReportStatus" class="muted" aria-live="polite">à¦¤à¦¾à¦°à¦¿à¦–: ${esc(safeDate)} | à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦•à¦°à¦¤à§‡ Refresh Report à¦šà¦¾à¦ªà§à¦¨à¥¤</p></div>`;
- const renderReportBody=html=>{ $("pageTitle").textContent=title; $("pageBody").innerHTML=html; };
- if(replaceCurrent) renderReportBody(`${datePanel}<div class="panel" aria-live="polite">à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡...</div>`);
- else page(title,`${datePanel}<div class="panel" aria-live="polite">à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦¹à¦šà§à¦›à§‡...</div>`);
+async function refreshVanDeliveryReport(vanName,chosenDate){
+ const dateInput=$("deliveryReportDate");
+ const date=String(chosenDate||dateInput?.value||selectedDeliveryReportDate||deliveryReportToday()).slice(0,10);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){
+  const status=$("deliveryReportStatus");if(status)status.textContent="Please select a valid report date.";
+  return;
+ }
+ selectedDeliveryReportDate=date;
+ const token=++deliveryReportRequestToken;
+ const btn=$("refreshDeliveryReportBtn"),status=$("deliveryReportStatus");
+ if(dateInput && dateInput.value!==date)dateInput.value=date;
+ if(btn){btn.disabled=true;btn.textContent="Loading...";}
+ if(status)status.textContent=`Loading ${vanName} report for ${date}...`;
+ const results=$("deliveryReportResults");if(results)results.innerHTML='<div class="panel">Loading report...</div>';
  try{
-  // Always query the selected report date and the currently opened van directly from Supabase.
   const result=await db.from("delivery_reports").select("*")
-   .eq("report_date",safeDate).eq("van",vanName).order("created_at",{ascending:true});
+   .eq("report_date",date).eq("van",vanName).order("created_at",{ascending:true});
   if(result.error)throw result.error;
   const reports=result.data||[];
   let items=[],links=[];
@@ -227,9 +228,9 @@ async function openVanDeliveryReport(vanName,reportDate=selectedDeliveryReportDa
    ]);
    if(itemResult.error)throw itemResult.error;
    if(memberResult.error)throw memberResult.error;
-   items=itemResult.data||[];
-   links=memberResult.data||[];
+   items=itemResult.data||[];links=memberResult.data||[];
   }
+  if(token!==deliveryReportRequestToken)return; // Ignore an older request if the user changed dates again.
   const reportHtml=reports.map(r=>{
    const reportItems=items.filter(x=>String(x.report_id)===String(r.id));
    const reportLinks=links.filter(x=>String(x.report_id)===String(r.id));
@@ -237,15 +238,30 @@ async function openVanDeliveryReport(vanName,reportDate=selectedDeliveryReportDa
    const dsr=reportLinks.filter(x=>x.member_type==="DSR").map(x=>x.member_name).join(", ")||"No DSR";
    const total=reportItems.reduce((a,x)=>a+num(x.amount),0);
    const damage=reportItems.reduce((a,x)=>a+num(x.damage_amount),0);
-   return `<div class="panel"><div class="topline"><h3>Memo: ${esc(r.memo_no||"-")}</h3><b>${esc(r.area||"-")}</b></div><p><b>SR:</b> ${esc(sr)} &nbsp; <b>DSR:</b> ${esc(dsr)}</p><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th></tr></thead><tbody>${reportItems.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_amount)}</td></tr>`).join("")||'<tr><td colspan="9">à¦•à§‹à¦¨à§‹ à¦ªà¦£à§à¦¯à§‡à¦° à¦¤à¦¥à§à¦¯ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤</td></tr>'}</tbody></table></div><div class="entry-summary-row"><b>Total Amount</b><strong>${money(total)}</strong></div><div class="entry-summary-row"><b>Damage Amount</b><strong>${money(damage)}</strong></div><div class="entry-summary-row"><b>Net Sales</b><strong>${money(total-damage)}</strong></div></div>`;
+   return `<div class="panel"><div class="topline"><h3>Memo: ${esc(r.memo_no||"-")}</h3><b>${esc(r.area||"-")}</b></div><p><b>SR:</b> ${esc(sr)} &nbsp; <b>DSR:</b> ${esc(dsr)}</p><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th></tr></thead><tbody>${reportItems.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_amount)}</td></tr>`).join("")||'<tr><td colspan="9">No product details found in this report.</td></tr>'}</tbody></table></div><div class="entry-summary-row"><b>Total Amount</b><strong>${money(total)}</strong></div><div class="entry-summary-row"><b>Damage Amount</b><strong>${money(damage)}</strong></div><div class="entry-summary-row"><b>Net Sales</b><strong>${money(total-damage)}</strong></div></div>`;
   }).join("");
-  const status=reports.length?`<div class="panel" style="color:#166534">${reports.length}à¦Ÿà¦¿ à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦—à§‡à¦›à§‡ â€” ${esc(vanName)}, ${esc(safeDate)}</div>`:`<div class="panel" style="color:#92400e">${esc(safeDate)} à¦¤à¦¾à¦°à¦¿à¦–à§‡ ${esc(vanName)}-à¦à¦° à¦•à§‹à¦¨à§‹ Delivery Report à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ à¦…à¦¨à§à¦¯ à¦­à§à¦¯à¦¾à¦¨à§‡à¦° à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦¦à§‡à¦–à¦¤à§‡ Back à¦—à¦¿à§Ÿà§‡ Van à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨à¥¤</div>`;
-  renderReportBody(`${datePanel}${status}${reportHtml}`);
+  const statusText=reports.length?`${reports.length} report(s) found for ${vanName} on ${date}.`:`No delivery report found for ${vanName} on ${date}. Check the selected van and date.`;
+  const statusEl=$("deliveryReportStatus");if(statusEl)statusEl.textContent=statusText;
+  const resultEl=$("deliveryReportResults");if(resultEl)resultEl.innerHTML=reportHtml||`<div class="panel">${esc(statusText)}</div>`;
  }catch(e){
+  if(token!==deliveryReportRequestToken)return;
   console.error("Van delivery report load failed:",e);
-  renderReportBody(`${datePanel}<div class="panel" style="color:#b91c1c">à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦²à§‹à¦¡ à¦•à¦°à¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿: ${esc(e.message||String(e))}</div>`);
+  const statusEl=$("deliveryReportStatus");if(statusEl)statusEl.textContent=`Load failed: ${e.message||String(e)}`;
+  const resultEl=$("deliveryReportResults");if(resultEl)resultEl.innerHTML=`<div class="panel" style="color:#b91c1c">Could not load report: ${esc(e.message||String(e))}</div>`;
+ }finally{
+  if(token===deliveryReportRequestToken){const currentBtn=$("refreshDeliveryReportBtn");if(currentBtn){currentBtn.disabled=false;currentBtn.textContent="Refresh Report";}}
  }
 }
+async function openVanDeliveryReport(vanName,reportDate=selectedDeliveryReportDate||deliveryReportToday(),replaceCurrent=false){
+ const safeDate=String(reportDate||selectedDeliveryReportDate||deliveryReportToday()).slice(0,10);
+ selectedDeliveryReportDate=safeDate;
+ const title=`${vanName} Delivery Report`;
+ const html=`${deliveryReportDatePanel(vanName,safeDate)}<div id="deliveryReportResults" aria-live="polite"><div class="panel">Loading report...</div></div>`;
+ if(replaceCurrent){$("pageTitle").textContent=title;$("pageBody").innerHTML=html;}
+ else page(title,html);
+ await refreshVanDeliveryReport(vanName,safeDate);
+}
+
 function openMemberDeliveryReports(memberId){
  const links=deliveryReportMembers.filter(x=>String(x.member_id)===String(memberId));
  const ids=new Set(links.map(x=>String(x.report_id)));
