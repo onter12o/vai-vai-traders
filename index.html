@@ -312,9 +312,8 @@ function openMemberDeliveryReports(memberId){
 }
 function openGroupDeliveryReports(groupId){
  const rows=deliveryReportItems.filter(x=>String(x.group_id)===String(groupId)&&deliveryReports.some(r=>String(r.id)===String(x.report_id)&&String(r.report_date)===today()));
- const totalAmount=rows.reduce((sum,x)=>sum+num(x.amount),0);
- const html=rows.map(x=>`<tr><td>${esc(x.product_name)}</td><td>${num(x.sales_qty)}</td><td>${money(x.amount)}</td></tr>`).join('');
- groupPage("Today's Group Delivery",`${groupHeader("Today's Group Delivery")}<div class="panel" style="padding:24px;background:#e8f4eb;border:1px solid #b8d9c1;text-align:center"><div style="font-size:16px;font-weight:800;color:#315b40;letter-spacing:.5px">TOTAL AMOUNT</div><div style="font-size:36px;font-weight:800;color:#087943;margin-top:10px">${money(totalAmount)}</div></div><div class="panel"><div class="tablewrap"><table style="min-width:0"><thead><tr><th>Product</th><th>Sales</th><th>Amount</th></tr></thead><tbody>${html||'<tr><td colspan="3">No delivery records found for today.</td></tr>'}</tbody><tfoot><tr><th colspan="2">TOTAL</th><th>${money(totalAmount)}</th></tr></tfoot></table></div></div>`);
+ const html=rows.map(x=>{const r=deliveryReports.find(z=>String(z.id)===String(x.report_id));return `<tr><td>${esc(r?.van||'-')}</td><td>${esc(r?.memo_no||'-')}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.sales_qty)}</td><td>${money(x.amount)}</td></tr>`}).join('');
+ groupPage("Today's Group Delivery",`${groupHeader("Today's Group Delivery")}<div class="panel"><div class="tablewrap"><table><thead><tr><th>Van</th><th>Memo</th><th>Product</th><th>Out</th><th>Sales</th><th>Amount</th></tr></thead><tbody>${html||'<tr><td colspan="6">ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€¦Ã¢â‚¬Å“ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â§ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¡ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â° ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â§ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â¨ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â§ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹ ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â§ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¡ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â²ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â¿ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â­ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â¾ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â°ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â¿ ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦Ãƒâ€šÃ‚Â¨ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â§ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¡ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¡ÃƒÆ’Ã‚Â Ãƒâ€šÃ‚Â¥Ãƒâ€šÃ‚Â¤</td></tr>'}</tbody></table></div></div>`);
 }
 
 function openTodayDeliveryReport(){
@@ -343,8 +342,14 @@ function groupProducts(){return products.filter(p=>String(p.group_id)===String(a
 function groupRate(id){return num(products.find(p=>String(p.id)===String(id))?.rate);}
 function groupDamageRows(){
  const gid=String(activeGroup.id),out=[];
- daily.filter(x=>String(products.find(p=>String(p.id)===String(x.product_id))?.group_id)===gid&&num(x.damage_qty)>0).forEach(x=>out.push({date:x.record_date,product_id:x.product_id,quantity:num(x.damage_qty),rate:groupRate(x.product_id),source:memberName(x.member_id)}));
- movements.filter(m=>String(m.group_id)===gid&&m.movement_type==="damaged").forEach(m=>out.push({date:m.movement_date,product_id:m.product_id,quantity:num(m.quantity),rate:num(m.rate)||groupRate(m.product_id),source:"Stock Damage Entry"}));
+ // Damage source 1: saved Today's Delivery Reports only. Legacy daily_records damage is intentionally excluded.
+ const reportIds=new Set(deliveryReports.map(r=>String(r.id)));
+ deliveryReportItems.filter(x=>reportIds.has(String(x.report_id))&&String(x.group_id)===gid&&num(x.damage_qty)>0).forEach(x=>{
+  const report=deliveryReports.find(r=>String(r.id)===String(x.report_id));
+  out.push({date:report?.report_date||"",product_id:x.product_id,quantity:num(x.damage_qty),rate:num(x.damage_rate)||num(x.rate)||groupRate(x.product_id),source:"Today's Delivery Report"});
+ });
+ // Damage source 2: separate Stock Entry Damage records.
+ movements.filter(m=>String(m.group_id)===gid&&m.movement_type==="damaged").forEach(m=>out.push({date:m.movement_date,product_id:m.product_id,quantity:num(m.quantity),rate:num(m.rate)||groupRate(m.product_id),source:"Stock Entry Damage"}));
  return out;
 }
 function todayDeliveryReportRows(){
@@ -403,16 +408,20 @@ function damageView(){
  groupPage("Damage",`${groupHeader("Damage")}<div class="panel"><div class="stat">TOTAL DAMAGE AMOUNT<b>${money(amount)}</b></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${Object.entries(totals).map(([id,q])=>{const rate=groupRate(id);return `<tr><td>${esc(products.find(p=>String(p.id)===id)?.product_name||"Unknown")}</td><td>${q}</td><td>${money(rate)}</td><td>${money(q*rate)}</td></tr>`}).join("")||"<tr><td colspan=4>No damage records.</td></tr>"}</tbody></table></div></div>`);
 }
 function undeliveredView(){
- const d=groupSummaryData();
+ const d=groupSummaryData(),saved=d.hasManualUndelivered;
  groupPage("Undelivered",`${groupHeader("Undelivered")}
  <div class="panel">
   <div class="stat">CURRENT UNDELIVERED AMOUNT<b>${money(d.undeliveredAmount)}</b></div>
   <div style="max-width:430px;margin-top:16px">
-   <label for="manualUndeliveredAmount">Undelivered Amount</label>
+   <label for="manualUndeliveredAmount">Undelivered Amount (Ã Â§Â³)</label>
    <input id="manualUndeliveredAmount" type="number" min="0" step="0.01" value="${Number(d.undeliveredAmount).toFixed(2)}" placeholder="Enter amount">
    ${owner()?'<button onclick="saveUndeliveredAmount()" id="saveUndeliveredAmountBtn">Save</button>':'<p class="muted">Only Owner can change this amount.</p>'}
-   <p id="undeliveredSaveMessage" class="msg">${d.hasManualUndelivered?'Saved manual amount':'Enter the amount and press Save.'}</p>
+   <p id="undeliveredSaveMessage" class="msg">${saved?'Saved manual amount':'Showing automatic calculated amount until you save a manual amount.'}</p>
   </div>
+  <hr>
+  <h3 class="section-title">Calculated Undelivered Details</h3>
+  <div class="muted">Ã Â¦Â¨Ã Â¦Â¿Ã Â¦Å¡Ã Â§â€¡Ã Â¦Â° Ã Â¦ÂªÃ Â¦Â£Ã Â§ÂÃ Â¦Â¯ Ã Â¦â€œ Qty-Ã Â¦ÂÃ Â¦Â° Ã Â¦Â¹Ã Â¦Â¿Ã Â¦Â¸Ã Â¦Â¾Ã Â¦Â¬ Ã Â¦â€ Ã Â¦â€”Ã Â§â€¡Ã Â¦Â° Ã Â¦Â®Ã Â¦Â¤Ã Â§â€¹Ã Â¦â€¡ Ã Â¦Â¥Ã Â¦Â¾Ã Â¦â€¢Ã Â¦Â¬Ã Â§â€¡Ã Â¥Â¤ Ã Â¦â€°Ã Â¦ÂªÃ Â¦Â°Ã Â§â€¡Ã Â¦Â° Save Ã Â¦â€¢Ã Â¦Â°Ã Â¦Â¾ Ã Â¦Å¸Ã Â¦Â¾Ã Â¦â€¢Ã Â¦Â¾Ã Â¦Â° Ã Â¦ÂªÃ Â¦Â°Ã Â¦Â¿Ã Â¦Â®Ã Â¦Â¾Ã Â¦Â£ Ã Â¦Â¶Ã Â§ÂÃ Â¦Â§Ã Â§Â Undelivered Amount Ã Â¦Â¹Ã Â¦Â¿Ã Â¦Â¸Ã Â§â€¡Ã Â¦Â¬Ã Â§â€¡ Ã Â¦Â¦Ã Â§â€¡Ã Â¦â€“Ã Â¦Â¾Ã Â¦Â¬Ã Â§â€¡Ã Â¥Â¤</div>
+  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Qty</th><th>Calculated Amount</th></tr></thead><tbody>${d.undeliveredRows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${x.undelivered}</td><td>${money(x.undelivered*groupRate(x.product_id))}</td></tr>`).join("")||"<tr><td colspan=5>No calculated Undelivered details.</td></tr>"}</tbody></table></div>
  </div>`);
 }
 async function saveUndeliveredAmount(){
@@ -504,22 +513,32 @@ async function addProduct(){const product_name=$("pName").value.trim(),group_id=
 async function saveProduct(id){const stock=num($("ps"+id).value),rate=num($("pr"+id).value);if(stock<0||rate<0)return alert("Invalid value.");const r=await db.from("products").update({stock,rate}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openProductAdmin();}
 async function archiveProduct(id){if(!confirm("Archive this product? It will be hidden but its history remains."))return;const r=await db.from("products").update({is_active:false}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openProductAdmin();}
 function openStockEntry(){
- const active=products.filter(p=>p.is_active!==false);
- page("Stock In / Stock Out",`<div class="panel"><label>Group</label><select id="sGroup" onchange="stockProductOptions()">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><label>Product</label><select id="sProduct"></select><div class="grid2"><div><label>Movement</label><select id="sType"><option value="stock_in">Stock In</option><option value="stock_out">Stock Out</option><option value="damaged">Damage</option></select></div><div><label>Quantity</label><input id="sQty" type="number" min=".01" step=".01"></div></div><div class="grid2"><div><label>Rate</label><input id="sRate" type="number" min="0" step=".01" value="0"></div><div><label>Date</label><input id="sDate" type="date" value="${today()}"></div></div><label>Notes</label><textarea id="sNotes"></textarea><button onclick="saveStockMovement()">Save Movement</button><p id="stockMsg" class="msg"></p></div>`);
- stockProductOptions();
+ page("Stock Entry",`<div class="panel"><h3>Stock In / Stock Out</h3><label>Group</label><select id="sGroup" onchange="stockProductOptions()">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><label>Product</label><select id="sProduct"></select><div class="grid2"><div><label>Movement</label><select id="sType"><option value="stock_in">Stock In</option><option value="stock_out">Stock Out</option></select></div><div><label>Quantity</label><input id="sQty" type="number" min=".01" step=".01"></div></div><div class="grid2"><div><label>Rate</label><input id="sRate" type="number" min="0" step=".01" value="0"></div><div><label>Date</label><input id="sDate" type="date" value="${today()}"></div></div><label>Notes</label><textarea id="sNotes"></textarea><button onclick="saveStockMovement()">Save Stock Movement</button><p id="stockMsg" class="msg"></p></div>
+ <div class="panel" style="border:2px solid #b94a48"><h3 style="color:#a52d2d">Separate Damage Entry</h3><p class="muted">Use this section only for damaged goods in the warehouse. Delivery Report damage is counted automatically; do not enter the same damage here again.</p><label>Group</label><select id="sdGroup" onchange="stockDamageProductOptions()">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><label>Product</label><select id="sdProduct"></select><div class="grid2"><div><label>Damage Quantity</label><input id="sdQty" type="number" min=".01" step=".01"></div><div><label>Rate</label><input id="sdRate" type="number" min="0" step=".01" value="0"></div></div><label>Date</label><input id="sdDate" type="date" value="${today()}"><label>Notes</label><textarea id="sdNotes"></textarea><button class="danger" onclick="saveStockDamageMovement()">Save Damage Entry</button><p id="stockDamageMsg" class="msg"></p></div>`);
+ stockProductOptions();stockDamageProductOptions();
 }
 function stockProductOptions(){const gid=$("sGroup").value;const list=products.filter(p=>String(p.group_id)===gid&&p.is_active!==false);$("sProduct").innerHTML=list.map(p=>`<option value="${p.id}">${esc(p.product_name)}</option>`).join("");$("sRate").value=list[0]?.rate||0;}
+function stockDamageProductOptions(){const gid=$("sdGroup").value;const list=products.filter(p=>String(p.group_id)===gid&&p.is_active!==false);$("sdProduct").innerHTML=list.map(p=>`<option value="${p.id}">${esc(p.product_name)}</option>`).join("");$("sdRate").value=list[0]?.rate||0;}
 async function saveStockMovement(){
  const product_id=num($("sProduct").value),p=products.find(x=>x.id===product_id),movement_type=$("sType").value,quantity=num($("sQty").value),rate=num($("sRate").value),movement_date=$("sDate").value,notes=$("sNotes").value.trim();
  if(!p||quantity<=0||rate<0||!movement_date)return msg("stockMsg","Enter valid details.",true);
  if(movement_type==="stock_out"&&quantity>num(p.stock))return msg("stockMsg",`Not enough stock. Current stock: ${num(p.stock)}.`,true);
  const payload={group_id:p.group_id,product_id,movement_type,quantity,rate,movement_date,notes};
  const r=await db.from("stock_movements").insert(payload);if(r.error)return msg("stockMsg",r.error.message,true);
- // Keep the product stock column in sync with the movement entry.
- const next=movement_type==="stock_in"?num(p.stock)+quantity:(movement_type==="stock_out"||movement_type==="damaged")?num(p.stock)-quantity:num(p.stock);
+ const next=movement_type==="stock_in"?num(p.stock)+quantity:num(p.stock)-quantity;
  const u=await db.from("products").update({stock:next}).eq("id",product_id);
  if(u.error)return msg("stockMsg","Movement saved but product stock update failed: "+u.error.message,true);
- msg("stockMsg",movement_type==="stock_out"?"Stock Out saved. Floor stock reduced.":"Saved successfully. Floor stock updated.");await refreshAll();
+ msg("stockMsg",movement_type==="stock_out"?"Stock Out saved. Floor stock reduced.":"Stock In saved. Floor stock increased.");await refreshAll();
+}
+async function saveStockDamageMovement(){
+ const product_id=num($("sdProduct").value),p=products.find(x=>x.id===product_id),quantity=num($("sdQty").value),rate=num($("sdRate").value),movement_date=$("sdDate").value,notes=$("sdNotes").value.trim();
+ if(!p||quantity<=0||rate<0||!movement_date)return msg("stockDamageMsg","Enter valid damage details.",true);
+ if(quantity>num(p.stock))return msg("stockDamageMsg",`Not enough floor stock. Current stock: ${num(p.stock)}.`,true);
+ const r=await db.from("stock_movements").insert({group_id:p.group_id,product_id,movement_type:"damaged",quantity,rate,movement_date,notes});
+ if(r.error)return msg("stockDamageMsg",r.error.message,true);
+ const u=await db.from("products").update({stock:num(p.stock)-quantity}).eq("id",product_id);
+ if(u.error)return msg("stockDamageMsg","Damage saved but product stock update failed: "+u.error.message,true);
+ msg("stockDamageMsg","Damage entry saved. Floor stock reduced and Damage Summary updated.");await refreshAll();
 }
 let salesEntryRows=[];
 let salesPreviewRows=[];
