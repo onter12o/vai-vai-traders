@@ -198,13 +198,13 @@ function openDeliveryTeamList(){
 }
 let deliveryReportRequestToken=0;
 function deliveryReportDatePanel(vanName,date){
- return `<div class="panel"><label>Report Date</label><input id="deliveryReportDate" type="date" value="${esc(date)}" onchange="selectedDeliveryReportDate=this.value;refreshVanDeliveryReport(${JSON.stringify(vanName)},this.value)"><button id="refreshDeliveryReportBtn" type="button" class="light" style="margin-left:8px" onclick="refreshVanDeliveryReport(${JSON.stringify(vanName)},document.getElementById('deliveryReportDate')?.value)">Refresh Report</button><p id="deliveryReportStatus" class="muted" aria-live="polite">Selected date: ${esc(date)}. Press Refresh Report to load.</p></div>`;
+ return `<div class="panel"><label>Report Date</label><input id="deliveryReportDate" type="date" value="${esc(date)}" onchange="selectedDeliveryReportDate=this.value;const s=document.getElementById('deliveryReportStatus');if(s)s.textContent='Selected date: '+this.value+'. Press Refresh Report to load this date.'"><button id="refreshDeliveryReportBtn" type="button" class="light" style="margin-left:8px" onclick="refreshVanDeliveryReport(${JSON.stringify(vanName)},document.getElementById('deliveryReportDate')?.value)">Refresh Report</button><p id="deliveryReportStatus" class="muted" aria-live="polite">Selected date: ${esc(date)}. Press Refresh Report to load.</p></div>`;
 }
 async function refreshVanDeliveryReport(vanName,chosenDate){
  const dateInput=$("deliveryReportDate");
- // The visible date input is the source of truth. A stale callback argument
- // must never override the date currently shown to the user.
- const date=String(dateInput?.value||chosenDate||selectedDeliveryReportDate||deliveryReportToday()).slice(0,10);
+ // Use the date explicitly selected in the van report. The Refresh button
+ // passes this exact value, which is the date used in the database query.
+ const date=String(chosenDate||dateInput?.value||selectedDeliveryReportDate||deliveryReportToday()).slice(0,10);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){
   const status=$("deliveryReportStatus");if(status)status.textContent="Please select a valid report date.";
   return;
