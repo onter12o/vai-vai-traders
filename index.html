@@ -466,8 +466,10 @@ function openSalesEntry(){
   <div class="entry-summary-row"><label for="dCash">Cash (-)</label><input id="dCash" type="number" min="0" step=".01" value="0" oninput="salesSummaryCalc()"></div>
   <div class="entry-summary-row"><span>Balance</span><strong id="sumAfterCash">0.00</strong></div>
   <div class="entry-summary-row"><label for="dSRDue">SR Due (-)</label><input id="dSRDue" type="number" min="0" step=".01" value="0" oninput="salesSummaryCalc()"></div>
+  <div class="entry-summary-row"><label for="dSRDueMember">SR Due Name</label><select id="dSRDueMember"><option value="">Select SR</option>${srPeople.map(m=>`<option value="${m.id}">${esc(m.member_name)}</option>`).join("")}</select></div>
   <div class="entry-summary-row"><span>Balance</span><strong id="sumAfterSR">0.00</strong></div>
   <div class="entry-summary-row"><span>DSR Due</span><strong id="sumDSRDue">0.00</strong></div>
+  <div class="entry-summary-row"><label for="dDSRDueMember">DSR Due Name</label><select id="dDSRDueMember"><option value="">Select DSR</option>${dsrPeople.map(m=>`<option value="${m.id}">${esc(m.member_name)}</option>`).join("")}</select></div>
   <div class="entry-summary-row"><b>FINAL BALANCE</b><strong id="sumFinal">0.00</strong></div>
  </div>
  <label>Notes</label><textarea id="dNotes" placeholder="Write notes here..."></textarea>
@@ -586,13 +588,13 @@ async function loadExistingDailyReport(){
  try{
   const q=await db.from("delivery_reports").select("*").eq("report_date",report_date).eq("van",van).order("created_at",{ascending:false}).limit(2);
   if(q.error)throw q.error;
-  if(!q.data?.length){editingDeliveryReportId=null;originalDeliveryItems=[];salesPreviewRows=[];renderSalesPreview();salesSummaryCalc();$("saveDailyRecordBtn").textContent="Save Preview to Today's Delivery";msg("salesMsg","à¦à¦‡ Date + Van-à¦à¦° à¦œà¦¨à§à¦¯ à¦ªà§à¦°à§‹à¦¨à§‹ à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ à¦¨à¦¤à§à¦¨ à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦¤à§ˆà¦°à¦¿ à¦¹à¦¬à§‡à¥¤");return;}
+  if(!q.data?.length){editingDeliveryReportId=null;originalDeliveryItems=[];salesPreviewRows=[];if($("dSRDueMember"))$("dSRDueMember").value="";if($("dDSRDueMember"))$("dDSRDueMember").value="";renderSalesPreview();salesSummaryCalc();$("saveDailyRecordBtn").textContent="Save Preview to Today's Delivery";msg("salesMsg","à¦à¦‡ Date + Van-à¦à¦° à¦œà¦¨à§à¦¯ à¦ªà§à¦°à§‹à¦¨à§‹ à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦ªà¦¾à¦“à§Ÿà¦¾ à¦¯à¦¾à§Ÿà¦¨à¦¿à¥¤ à¦¨à¦¤à§à¦¨ à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦¤à§ˆà¦°à¦¿ à¦¹à¦¬à§‡à¥¤");return;}
   if(q.data.length>1){msg("salesMsg","à¦à¦‡ Date + Van-à¦ à¦à¦•à¦¾à¦§à¦¿à¦• à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦†à¦›à§‡à¥¤ à¦­à§à¦² à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ Update à¦à§œà¦¾à¦¤à§‡ à¦†à¦—à§‡ duplicate à¦°à¦¿à¦ªà§‹à¦°à§à¦Ÿ à¦†à¦²à¦¾à¦¦à¦¾ à¦•à¦°à¦¤à§‡ à¦¹à¦¬à§‡à¥¤",true);return;}
   const report=q.data[0];
   const [ir,mr]=await Promise.all([db.from("delivery_report_items").select("*").eq("report_id",report.id),db.from("delivery_report_members").select("*").eq("report_id",report.id)]);
   if(ir.error)throw ir.error;if(mr.error)throw mr.error;
   loadingExistingDelivery=true;editingDeliveryReportId=report.id;originalDeliveryItems=ir.data||[];
-  $("dMemo").value=report.memo_no||"";$("dArea").value=report.area||"";$("dToll").value=num(report.toll);$("dOthers").value=num(report.others);$("dCash").value=num(report.cash_received);$("dSRDue").value=num(report.sr_due);$("dNotes").value=report.notes||"";
+  $("dMemo").value=report.memo_no||"";$("dArea").value=report.area||"";$("dToll").value=num(report.toll);$("dOthers").value=num(report.others);$("dCash").value=num(report.cash_received);$("dSRDue").value=num(report.sr_due);$("dSRDueMember").value=report.sr_due_member_id==null?"":String(report.sr_due_member_id);$("dDSRDueMember").value=report.dsr_due_member_id==null?"":String(report.dsr_due_member_id);$("dNotes").value=report.notes||"";
   const sr=(report.sr_ids||mr.data.filter(x=>x.member_type==="SR").map(x=>String(x.member_id))).map(String),dsr=(report.dsr_ids||mr.data.filter(x=>x.member_type==="DSR").map(x=>String(x.member_id))).map(String);
   for(const kind of ["SR","DSR"]){document.querySelectorAll(`.member-check[data-kind="${kind}"]`).forEach(c=>c.checked?c.checked=false:false);const ids=kind==="SR"?sr:dsr;ids.forEach(id=>{const c=document.querySelector(`.member-check[data-kind="${kind}"][value="${id}"]`);if(c)c.checked=true;});const none=document.querySelector(`.member-check[data-kind="${kind}"][value=""]`);if(none)none.checked=!ids.length;toggleNoMember(kind,none||{value:"",checked:false});}
   salesPreviewRows=(ir.data||[]).map((x,i)=>({key:"existing_"+i,type:"REPORT",member_ids:[],member_id:null,member_name:mr.data.map(m=>m.member_type+": "+m.member_name).join(", ")||"No SR / No DSR",product_id:x.product_id,product_name:x.product_name,group_name:x.group_name,out:num(x.delivery_out),ret:num(x.good_return),sales:num(x.sales_qty),rate:num(x.rate),amount:num(x.amount),damage:num(x.damage_qty),damageRate:num(x.damage_rate),damageAmount:num(x.damage_amount)}));
@@ -604,11 +606,14 @@ async function saveDailyRecord(){
  if(!report_date)return msg("salesMsg","Please select a date.",true);
  if(!van)return msg("salesMsg","Please select a Van.",true);
  if(!salesPreviewRows.length)return msg("salesMsg","Add at least one product to Preview.",true);
- const srIds=selectedMembers("SR"),dsrIds=selectedMembers("DSR"),toll=num($("dToll")?.value),others=num($("dOthers")?.value),cash=num($("dCash")?.value),srDue=num($("dSRDue")?.value),notes=$("dNotes")?.value.trim()||"";
+ const srIds=selectedMembers("SR"),dsrIds=selectedMembers("DSR"),toll=num($("dToll")?.value),others=num($("dOthers")?.value),cash=num($("dCash")?.value),srDue=num($("dSRDue")?.value),srDueMemberId=$("dSRDueMember")?.value||null,dsrDueMemberId=$("dDSRDueMember")?.value||null,notes=$("dNotes")?.value.trim()||"";
+ const calculatedDsrDue=Math.max(0,num($("sumDSRDue")?.textContent));
+ if(srDue>0&&!srDueMemberId)return msg("salesMsg","Please select which SR owns this due amount.",true);
+ if(calculatedDsrDue>0&&!dsrDueMemberId)return msg("salesMsg","Please select which DSR owns this due amount.",true);
  const btn=$("saveDailyRecordBtn");if(btn)btn.disabled=true;
  try{
   if(!user?.id)throw new Error("Login session not found. Please login again.");
-  const header={report_date,van,memo_no,area,sr_ids:srIds.map(Number),dsr_ids:dsrIds.map(Number),toll,others,cash_received:cash,sr_due:srDue,notes,created_by:user.id};
+  const header={report_date,van,memo_no,area,sr_ids:srIds.map(Number),dsr_ids:dsrIds.map(Number),toll,others,cash_received:cash,sr_due:srDue,sr_due_member_id:srDueMemberId?Number(srDueMemberId):null,dsr_due_member_id:dsrDueMemberId?Number(dsrDueMemberId):null,notes,created_by:user.id};
   const isUpdate=!!editingDeliveryReportId;
   let reportId=editingDeliveryReportId;
   if(reportId){const u=await db.from("delivery_reports").update(header).eq("id",reportId);if(u.error)throw u.error;}
