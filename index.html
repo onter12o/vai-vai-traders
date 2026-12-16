@@ -100,6 +100,7 @@ const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let user=null, profile=null, groups=[], products=[], members=[], movements=[], daily=[], attendance=[];
 let activeGroup=null, activeMember=null;
 let deliveryReports=[], deliveryReportItems=[], deliveryReportMembers=[];
+let undeliveredOverrides={};
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
 const deliveryReportToday=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -149,7 +150,7 @@ async function startApp(){
 async function logout(){await db.auth.signOut();location.reload();}
 async function refreshAll(){
  try{
-  const [g,p,m,d,a,sm,dr,di,dm]=await Promise.all([
+  const [g,p,m,d,a,sm,dr,di,dm,uo]=await Promise.all([
    db.from("product_groups").select("*").order("id"),
    db.from("products").select("*").order("product_name"),
    db.from("team_members").select("*").order("id"),
@@ -158,12 +159,16 @@ async function refreshAll(){
    db.from("stock_movements").select("*").order("movement_date",{ascending:false}).limit(2000),
    db.from("delivery_reports").select("*").order("report_date",{ascending:false}).limit(2000),
    db.from("delivery_report_items").select("*").limit(10000),
-   db.from("delivery_report_members").select("*").limit(10000)
+   db.from("delivery_report_members").select("*").limit(10000),
+   db.from("undelivered_amount_overrides").select("*")
   ]);
   for(const x of [g,p,m,d])if(x.error)throw x.error;
   groups=g.data||[];products=p.data||[];members=m.data||[];daily=d.data||[];
   deliveryReports=dr.error?[]:(dr.data||[]);deliveryReportItems=di.error?[]:(di.data||[]);deliveryReportMembers=dm.error?[]:(dm.data||[]);
   movements=sm.error?[]:(sm.data||[]);
+  undeliveredOverrides={};
+  if(!uo.error)(uo.data||[]).forEach(x=>{undeliveredOverrides[String(x.group_id)]=num(x.amount);});
+  else console.warn("Undelivered manual amounts table is not ready:",uo.error.message);
   attendance=a.error?[]:(a.data||[]);
   renderHome();
   if(a.error)console.warn("DSR attendance could not be loaded:",a.error.message);
@@ -362,8 +367,11 @@ function groupSummaryData(){
  const srDue=monthRows.reduce((s,x)=>s+Math.max(0,num(x.sales_qty)*groupRate(x.product_id)-num(x.cash_received)),0);
  // Undelivered remains based on Daily Sales records; today's delivery value comes from Today's Delivery Reports.
  const undeliveredRows=todayRows.map(x=>({...x,undelivered:Math.max(0,num(x.delivery_out)-num(x.sales_qty)-num(x.return_good)-num(x.damage_qty))})).filter(x=>x.undelivered>0);
- const undeliveredQty=undeliveredRows.reduce((s,x)=>s+x.undelivered,0),undeliveredAmount=undeliveredRows.reduce((s,x)=>s+x.undelivered*groupRate(x.product_id),0);
- return {ps,floor,damageRows,damageQty,damageAmount,todayRows,reportTodayRows,deliveryQty,deliveryAmount,srDue,undeliveredRows,undeliveredQty,undeliveredAmount,total:floor+damageAmount+undeliveredAmount+srDue+deliveryAmount};
+ const undeliveredQty=undeliveredRows.reduce((s,x)=>s+x.undelivered,0);
+ const calculatedUndeliveredAmount=undeliveredRows.reduce((s,x)=>s+x.undelivered*groupRate(x.product_id),0);
+ const hasManualUndelivered=Object.prototype.hasOwnProperty.call(undeliveredOverrides,String(activeGroup.id));
+ const undeliveredAmount=hasManualUndelivered?num(undeliveredOverrides[String(activeGroup.id)]):calculatedUndeliveredAmount;
+ return {ps,floor,damageRows,damageQty,damageAmount,todayRows,reportTodayRows,deliveryQty,deliveryAmount,srDue,undeliveredRows,undeliveredQty,undeliveredAmount,calculatedUndeliveredAmount,hasManualUndelivered,total:floor+damageAmount+undeliveredAmount+srDue+deliveryAmount};
 }
 function openGroup(){
  if(!activeGroup)return;
@@ -373,7 +381,7 @@ function openGroup(){
  <div class="summary-grid"><div class="summary-box panel"><h3 class="section-title" style="margin-top:0">STOCK SUMMARY</h3>
  <div class="summary-row summary-link" role="button" tabindex="0" onclick="stockView()"><span>Floor Stock</span><b>${money(d.floor)}</b></div>
  <div class="summary-row summary-link" role="button" tabindex="0" onclick="damageView()"><span>Damage</span><b>${money(d.damageAmount)}</b></div>
- <div class="summary-row"><span>Undelivered</span><b>${money(d.undeliveredAmount)}</b></div>
+ <div class="summary-row summary-link" role="button" tabindex="0" onclick="undeliveredView()"><span>Undelivered</span><b>${money(d.undeliveredAmount)}</b></div>
  <div class="summary-row"><span>SR Due</span><b>${money(d.srDue)}</b></div>
  <div class="summary-row summary-link" role="button" tabindex="0" onclick="todayDeliveryView()"><span>Today's Delivery</span><b>${money(d.deliveryAmount)}</b></div>
  </div><div class="total-box panel"><span>TOTAL STOCK AMOUNT</span><strong>${money(d.total)}</strong><small class="muted">Floor + Damage + Undelivered + SR Due + Today's Delivery</small></div></div>
@@ -393,7 +401,43 @@ function damageView(){
  const amount=detail.reduce((s,x)=>s+x.quantity*x.rate,0);
  groupPage("Damage",`${groupHeader("Damage")}<div class="panel"><div class="stat">TOTAL DAMAGE AMOUNT<b>${money(amount)}</b></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${Object.entries(totals).map(([id,q])=>{const rate=groupRate(id);return `<tr><td>${esc(products.find(p=>String(p.id)===id)?.product_name||"Unknown")}</td><td>${q}</td><td>${money(rate)}</td><td>${money(q*rate)}</td></tr>`}).join("")||"<tr><td colspan=4>No damage records.</td></tr>"}</tbody></table></div></div>`);
 }
-function undeliveredView(){const d=groupSummaryData();groupPage("Undelivered",`${groupHeader("Undelivered")}<div class="panel"><div class="stat">TOTAL UNDELIVERED AMOUNT<b>${money(d.undeliveredAmount)}</b></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Qty</th><th>Amount</th></tr></thead><tbody>${d.undeliveredRows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${x.undelivered}</td><td>${money(x.undelivered*groupRate(x.product_id))}</td></tr>`).join("")||"<tr><td colspan=5>ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¹ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¨ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¹ Undelivered ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â°ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â°ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¨ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â§ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¥ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¤</td></tr>"}</tbody></table></div></div>`);}
+function undeliveredView(){
+ const d=groupSummaryData(),saved=d.hasManualUndelivered;
+ groupPage("Undelivered",`${groupHeader("Undelivered")}
+ <div class="panel">
+  <div class="stat">CURRENT UNDELIVERED AMOUNT<b>${money(d.undeliveredAmount)}</b></div>
+  <div style="max-width:430px;margin-top:16px">
+   <label for="manualUndeliveredAmount">Undelivered Amount (à§³)</label>
+   <input id="manualUndeliveredAmount" type="number" min="0" step="0.01" value="${Number(d.undeliveredAmount).toFixed(2)}" placeholder="Enter amount">
+   ${owner()?'<button onclick="saveUndeliveredAmount()" id="saveUndeliveredAmountBtn">Save</button>':'<p class="muted">Only Owner can change this amount.</p>'}
+   <p id="undeliveredSaveMessage" class="msg">${saved?'Saved manual amount':'Showing automatic calculated amount until you save a manual amount.'}</p>
+  </div>
+  <hr>
+  <h3 class="section-title">Calculated Undelivered Details</h3>
+  <div class="muted">à¦¨à¦¿à¦šà§‡à¦° à¦ªà¦£à§à¦¯ à¦“ Qty-à¦à¦° à¦¹à¦¿à¦¸à¦¾à¦¬ à¦†à¦—à§‡à¦° à¦®à¦¤à§‹à¦‡ à¦¥à¦¾à¦•à¦¬à§‡à¥¤ à¦‰à¦ªà¦°à§‡à¦° Save à¦•à¦°à¦¾ à¦Ÿà¦¾à¦•à¦¾à¦° à¦ªà¦°à¦¿à¦®à¦¾à¦£ à¦¶à§à¦§à§ Undelivered Amount à¦¹à¦¿à¦¸à§‡à¦¬à§‡ à¦¦à§‡à¦–à¦¾à¦¬à§‡à¥¤</div>
+  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Qty</th><th>Calculated Amount</th></tr></thead><tbody>${d.undeliveredRows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${x.undelivered}</td><td>${money(x.undelivered*groupRate(x.product_id))}</td></tr>`).join("")||"<tr><td colspan=5>No calculated Undelivered details.</td></tr>"}</tbody></table></div>
+ </div>`);
+}
+async function saveUndeliveredAmount(){
+ if(!owner()||!activeGroup)return;
+ const input=$("manualUndeliveredAmount"),button=$("saveUndeliveredAmountBtn"),message=$("undeliveredSaveMessage");
+ const amount=Number(input?.value);
+ if(!input||input.value.trim()===""||!Number.isFinite(amount)||amount<0){if(message){message.textContent="Please enter a valid amount (0 or more).";message.className="msg error";}return;}
+ if(button){button.disabled=true;button.textContent="Saving...";}
+ if(message){message.textContent="Saving...";message.className="msg";}
+ try{
+  const payload={group_id:String(activeGroup.id),amount:amount,updated_by:user?.id||null,updated_at:new Date().toISOString()};
+  const result=await db.from("undelivered_amount_overrides").upsert(payload,{onConflict:"group_id"}).select().single();
+  if(result.error)throw result.error;
+  undeliveredOverrides[String(activeGroup.id)]=amount;
+  if(message){message.textContent="Saved successfully.";message.className="msg";}
+  if(button){button.disabled=false;button.textContent="Save";}
+  openGroup();
+ }catch(error){
+  if(button){button.disabled=false;button.textContent="Save";}
+  if(message){message.textContent=error.message.includes("undelivered_amount_overrides")?"Database setup is required. Run the supplied SQL file in Supabase SQL Editor, then try again.":error.message;message.className="msg error";}
+ }
+}
 function srDueView(){const rows=daily.filter(x=>String(products.find(p=>String(p.id)===String(x.product_id))?.group_id)===String(activeGroup.id));const data=rows.map(x=>({...x,due:Math.max(0,num(x.sales_qty)*groupRate(x.product_id)-num(x.cash_received))})).filter(x=>x.due>0);const total=data.reduce((s,x)=>s+x.due,0);groupPage("SR Due",`${groupHeader("SR Due")}<div class="panel"><div class="stat">TOTAL SR DUE<b>${money(total)}</b></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Sales Qty</th><th>Due Amount</th></tr></thead><tbody>${data.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${num(x.sales_qty)}</td><td>${money(x.due)}</td></tr>`).join("")||"<tr><td colspan=5>No SR due.</td></tr>"}</tbody></table></div></div>`);}
 function todayDeliveryView(){
  const rows=todayDeliveryReportRows();
