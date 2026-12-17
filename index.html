@@ -419,15 +419,62 @@ function allPendingDamage(){
 }
 function openDamageReturnFolder(){
  if(!owner())return alert("Only Owner can access Damage Return.");
- const pending=allPendingDamage();
- const options=products.filter(p=>p.is_active!==false&&num(pending[String(p.id)]?.quantity)>0).map(p=>`<option value="${p.id}">${esc(groupName(p.group_id))} â€” ${esc(p.product_name)} â€” Pending: ${num(pending[String(p.id)].quantity)}</option>`).join("");
- const historyRows=movements.filter(m=>m.movement_type==="damage_return").sort((a,b)=>String(b.movement_date).localeCompare(String(a.movement_date)));
- page("Damage Return",`<div class="panel"><h3>Damage Return</h3><p class="muted">à¦¨à¦·à§à¦Ÿ à¦ªà¦£à§à¦¯ à¦¸à¦°à¦¿à§Ÿà§‡ à¦«à§‡à¦²à¦²à§‡ à¦à¦–à¦¾à¦¨à§‡ à¦ªà¦°à¦¿à¦®à¦¾à¦£ à¦²à¦¿à¦–à§à¦¨à¥¤ à¦à¦¤à§‡ à¦¶à§à¦§à§ Damage Summary à¦•à¦®à¦¬à§‡; Floor Stock à¦ªà¦°à¦¿à¦¬à¦°à§à¦¤à¦¨ à¦¹à¦¬à§‡ à¦¨à¦¾à¥¤</p><label>Product</label><select id="drProduct">${options||'<option value="">No pending damage products</option>'}</select><label>Return Quantity</label><input id="drQty" type="number" min=".01" step=".01"><label>Date</label><input id="drDate" type="date" value="${today()}"><label>Note</label><textarea id="drNote" placeholder="à¦¯à§‡à¦®à¦¨: à¦¨à¦·à§à¦Ÿ à¦ªà¦£à§à¦¯ à¦§à§à¦¬à¦‚à¦¸ à¦•à¦°à¦¾ à¦¹à§Ÿà§‡à¦›à§‡ / à¦¸à¦°à¦¿à§Ÿà§‡ à¦«à§‡à¦²à¦¾ à¦¹à§Ÿà§‡à¦›à§‡"></textarea><button class="danger" onclick="saveDamageReturn()" ${options?'':'disabled'}>Save Damage Return</button><p id="damageReturnMsg" class="msg"></p></div><div class="panel"><h3>Damage Return History</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Group</th><th>Product</th><th>Quantity</th><th>Note</th></tr></thead><tbody>${historyRows.map(x=>`<tr><td>${esc(x.movement_date)}</td><td>${esc(groupName(x.group_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name||"Unknown")}</td><td>${num(x.quantity)}</td><td>${esc(x.notes||"-")}</td></tr>`).join("")||"<tr><td colspan=5>No Damage Return records.</td></tr>"}</tbody></table></div></div>`);
+ const groupCards=groups.map(g=>{
+  const title=g.group_name+" Damage Return History";
+  const count=movements.filter(m=>String(m.group_id)===String(g.id)&&m.movement_type==="damage_return").length;
+  return `<button type="button" class="panel" style="width:100%;text-align:left;cursor:pointer" onclick="openDamageReturnGroupHistory(${JSON.stringify(g.id)})"><h3 style="margin:0 0 8px">${esc(title)}</h3><span class="muted">${count}à¦Ÿà¦¿ Return Entry Â· Click to view history â†’</span></button>`;
+ }).join("");
+ page("Damage Return",`
+ <div class="panel" style="padding:24px;text-align:center;border:2px solid var(--primary,#2563eb);margin-bottom:16px">
+  <h2 style="margin:0 0 8px">DAMAGE RETURN</h2>
+  <p class="muted">Damage Return à¦à¦¨à§à¦Ÿà§à¦°à¦¿ à¦•à¦°à¦¤à§‡ à¦¨à¦¿à¦šà§‡à¦° à¦¬à¦¾à¦Ÿà¦¨à§‡ à¦•à§à¦²à¦¿à¦• à¦•à¦°à§à¦¨à¥¤</p>
+  <button type="button" style="width:100%;min-height:64px;font-size:20px;font-weight:700" onclick="openDamageReturnEntry()">ï¼‹ DAMAGE RETURN ENTRY</button>
+ </div>
+ <h3>SELECT GROUP</h3>
+ <div class="cards-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">${groupCards}</div>`);
+}
+function openDamageReturnGroupHistory(gid){
+ if(!owner())return;
+ const g=groups.find(x=>String(x.id)===String(gid));if(!g)return;
+ const rows=movements.filter(m=>String(m.group_id)===String(gid)&&m.movement_type==="damage_return").map(m=>{
+  const p=products.find(x=>String(x.id)===String(m.product_id)),q=num(m.quantity),rate=num(m.rate)||num(p?.rate);
+  return {date:m.movement_date||"",product:p?.product_name||"Unknown",qty:q,amount:q*rate,note:m.notes||""};
+ }).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const total=rows.reduce((a,x)=>a+x.amount,0),qty=rows.reduce((a,x)=>a+x.qty,0);
+ const title=g.group_name+" Damage Return History";
+ page(title,`<div class="panel"><button type="button" class="secondary" onclick="openDamageReturnFolder()">â† Back</button><h2>${esc(title)}</h2><div class="summary-grid"><div class="stat">TOTAL RETURN QTY<b>${qty} pcs</b></div><div class="stat">TOTAL RETURN AMOUNT<b>${money(total)}</b></div></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Amount</th><th>Note</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.date||"-")}</td><td>${esc(x.product)}</td><td>${x.qty} pcs</td><td>${money(x.amount)}</td><td>${esc(x.note||"-")}</td></tr>`).join("")||'<tr><td colspan="5">No Damage Return History.</td></tr>'}</tbody></table></div></div>`);
+}
+function openDamageReturnEntry(){
+ if(!owner())return;
+ const groupOptions=groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("");
+ page("Damage Return Entry",`<div class="panel"><button type="button" class="secondary" onclick="openDamageReturnFolder()">â† Back</button><h2>DAMAGE RETURN ENTRY</h2><label for="drGroup">Select Group</label><select id="drGroup" onchange="loadDamageReturnProducts()"><option value="">-- Select Group --</option>${groupOptions}</select><label for="drProduct">Product Name</label><select id="drProduct" onchange="updateDamageReturnPending()" disabled><option value="">-- Select Product --</option></select><div id="drPendingInfo" class="muted">Pending Damage: â€”</div><label for="drQty">Return Quantity (pcs)</label><input id="drQty" type="number" min=".01" step=".01" placeholder="Enter quantity"><label for="drDate">Return Date</label><input id="drDate" type="date"><label for="drNote">Note</label><textarea id="drNote" placeholder="Write a note"></textarea><button type="button" onclick="previewDamageReturn()">Preview</button><div id="drPreview" class="panel" style="display:none;margin-top:16px"></div><p id="damageReturnMsg" class="msg"></p></div>`);
+}
+function loadDamageReturnProducts(){
+ const gid=$("drGroup")?.value,sel=$("drProduct"),pending=allPendingDamage();
+ if(!sel)return;
+ const list=products.filter(p=>String(p.group_id)===String(gid)&&p.is_active!==false&&num(pending[String(p.id)]?.quantity)>0);
+ sel.innerHTML='<option value="">-- Select Product --</option>'+list.map(p=>`<option value="${p.id}">${esc(p.product_name)} â€” Pending: ${num(pending[String(p.id)].quantity)} pcs</option>`).join("");
+ sel.disabled=!gid||!list.length;
+ $("drPendingInfo").textContent=list.length?"Product à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨":"à¦à¦‡ Group-à¦ Pending Damage à¦¨à§‡à¦‡à¥¤";
+ $("drPreview").style.display="none";
+}
+function updateDamageReturnPending(){
+ const id=$("drProduct")?.value,pending=allPendingDamage(),q=num(pending[String(id)]?.quantity);
+ $("drPendingInfo").textContent=id?`Pending Damage: ${q} pcs`:"Pending Damage: â€”";
+ $("drPreview").style.display="none";
+}
+function previewDamageReturn(){
+ const gid=$("drGroup")?.value,product_id=$("drProduct")?.value,p=products.find(x=>String(x.id)===String(product_id)),quantity=num($("drQty")?.value),movement_date=$("drDate")?.value,notes=$("drNote")?.value.trim(),pending=num(allPendingDamage()[String(product_id)]?.quantity),box=$("drPreview");
+ if(!gid||!p||quantity<=0||!movement_date)return msg("damageReturnMsg","Group, Product, Quantity à¦“ Date à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨/à¦ªà§‚à¦°à¦£ à¦•à¦°à§à¦¨à¥¤",true);
+ if(quantity>pending)return msg("damageReturnMsg",`Return Quantity Pending Damage (${pending} pcs)-à¦à¦° à¦¬à§‡à¦¶à¦¿ à¦¹à¦¤à§‡ à¦ªà¦¾à¦°à¦¬à§‡ à¦¨à¦¾à¥¤`,true);
+ box.innerHTML=`<h3 style="margin-top:0">Damage Return Preview</h3><div class="summary-row"><span>Group</span><b>${esc(groupName(gid))}</b></div><div class="summary-row"><span>Product</span><b>${esc(p.product_name)}</b></div><div class="summary-row"><span>Return Quantity</span><b>${quantity} pcs</b></div><div class="summary-row"><span>Date</span><b>${esc(movement_date)}</b></div><div class="summary-row"><span>Note</span><b>${esc(notes||"-")}</b></div><p class="muted">Save à¦•à¦°à¦²à§‡ Pending Damage ${Math.max(0,pending-quantity)} pcs à¦¹à¦¬à§‡à¥¤ Floor Stock à¦…à¦ªà¦°à¦¿à¦¬à¦°à§à¦¤à¦¿à¦¤ à¦¥à¦¾à¦•à¦¬à§‡à¥¤</p><button type="button" class="danger" onclick="saveDamageReturn()">Confirm & Save Damage Return</button>`;
+ box.style.display="block";
+ const m=$("damageReturnMsg");if(m)m.textContent="";
 }
 async function saveDamageReturn(){
  if(!owner())return msg("damageReturnMsg","Only Owner can save Damage Return.",true);
- const product_id=num($("drProduct")?.value),p=products.find(x=>String(x.id)===String(product_id)),quantity=num($("drQty")?.value),movement_date=$("drDate")?.value,notes=$("drNote")?.value.trim();
- if(!p||quantity<=0||!movement_date)return msg("damageReturnMsg","Enter valid product, quantity and date.",true);
+ const gid=$("drGroup")?.value,product_id=num($("drProduct")?.value),p=products.find(x=>String(x.id)===String(product_id)),quantity=num($("drQty")?.value),movement_date=$("drDate")?.value,notes=$("drNote")?.value.trim();
+ if(!gid||!p||String(p.group_id)!==String(gid)||quantity<=0||!movement_date)return msg("damageReturnMsg","à¦†à¦—à§‡ Group, Product, Quantity à¦“ Date à¦ªà§‚à¦°à¦£ à¦•à¦°à§à¦¨à¥¤",true);
  const pending=num(allPendingDamage()[String(product_id)]?.quantity);
  if(quantity>pending)return msg("damageReturnMsg",`Return quantity cannot exceed pending damage (${pending}).`,true);
  const r=await db.from("stock_movements").insert({group_id:p.group_id,product_id,movement_type:"damage_return",quantity,rate:num(p.rate),movement_date,notes});
