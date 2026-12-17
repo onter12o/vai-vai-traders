@@ -437,11 +437,31 @@ function openDamageReturnGroupHistory(gid){
  const g=groups.find(x=>String(x.id)===String(gid));if(!g)return;
  const rows=movements.filter(m=>String(m.group_id)===String(gid)&&m.movement_type==="damage_return").map(m=>{
   const p=products.find(x=>String(x.id)===String(m.product_id)),q=num(m.quantity),rate=num(m.rate)||num(p?.rate);
-  return {date:m.movement_date||"",product:p?.product_name||"Unknown",qty:q,amount:q*rate,note:m.notes||""};
+  return {date:m.movement_date||"",product:p?.product_name||"Unknown",qty:q,rate,amount:q*rate,note:m.notes||""};
  }).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  const total=rows.reduce((a,x)=>a+x.amount,0),qty=rows.reduce((a,x)=>a+x.qty,0);
+ const byDate=new Map();
+ rows.forEach(x=>{
+  const key=x.date||"";
+  const current=byDate.get(key)||{date:key,qty:0,amount:0,notes:[]};
+  current.qty+=x.qty;current.amount+=x.amount;
+  if(x.note&& !current.notes.includes(x.note))current.notes.push(x.note);
+  byDate.set(key,current);
+ });
+ const dailyRows=[...byDate.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  const title=g.group_name+" Damage Return History";
- page(title,`<div class="panel"><button type="button" class="secondary" onclick="openDamageReturnFolder()">Ã¢â€ Â Back</button><h2>${esc(title)}</h2><div class="summary-grid"><div class="stat">TOTAL RETURN QTY<b>${qty} pcs</b></div><div class="stat">TOTAL RETURN AMOUNT<b>${money(total)}</b></div></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Amount</th><th>Note</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.date||"-")}</td><td>${esc(x.product)}</td><td>${x.qty} pcs</td><td>${money(x.amount)}</td><td>${esc(x.note||"-")}</td></tr>`).join("")||'<tr><td colspan="5">No Damage Return History.</td></tr>'}</tbody></table></div></div>`);
+ page(title,`<div class="panel"><h2>${esc(title)}</h2><div class="summary-grid"><div class="stat">TOTAL RETURN QTY<b>${qty} pcs</b></div><div class="stat">TOTAL RETURN AMOUNT<b>${money(total)}</b></div></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Qty</th><th>Amount</th><th>Note</th></tr></thead><tbody>${dailyRows.map(x=>`<tr class="clickable-row" role="button" tabindex="0" style="cursor:pointer" onclick="openDamageReturnDateDetails(${JSON.stringify(gid)},${JSON.stringify(x.date)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDamageReturnDateDetails(${JSON.stringify(gid)},${JSON.stringify(x.date)})}"><td>${esc(x.date||"-")}</td><td>${x.qty} pcs</td><td>${money(x.amount)}</td><td>${esc(x.notes.join(", ")||"-")}</td></tr>`).join("")||'<tr><td colspan="4">No Damage Return History.</td></tr>'}</tbody></table></div></div>`);
+}
+function openDamageReturnDateDetails(gid,date){
+ if(!owner())return;
+ const g=groups.find(x=>String(x.id)===String(gid));if(!g)return;
+ const rows=movements.filter(m=>String(m.group_id)===String(gid)&&m.movement_type==="damage_return"&&String(m.movement_date||"")===String(date)).map(m=>{
+  const p=products.find(x=>String(x.id)===String(m.product_id)),qty=num(m.quantity),rate=num(m.rate)||num(p?.rate);
+  return {product:p?.product_name||"Unknown",qty,rate,amount:qty*rate};
+ });
+ const totalQty=rows.reduce((s,x)=>s+x.qty,0),totalAmount=rows.reduce((s,x)=>s+x.amount,0);
+ const title=g.group_name+" Damage Return Details";
+ page(title,`<div class="panel"><h2>${esc(title)}</h2><p><b>Date:</b> ${esc(date||"-")}</p></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Product</th><th>Return Qty</th><th>Damage Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.product)}</td><td>${x.qty} pcs</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td></tr>`).join("")||'<tr><td colspan="4">No Damage Return Details.</td></tr>'}</tbody><tfoot><tr><th>Total</th><th>${totalQty} pcs</th><th></th><th>${money(totalAmount)}</th></tr></tfoot></table></div></div>`);
 }
 let damageReturnDrafts=[];
 function renderDamageReturnDrafts(){
@@ -476,11 +496,12 @@ function previewDamageReturn(){
  const pending=num(allPendingDamage()[String(product_id)]?.quantity),already=damageReturnDrafts.filter(x=>String(x.product_id)===String(product_id)).reduce((s,x)=>s+num(x.quantity),0),available=Math.max(0,pending-already);
  if(quantity>available)return msg("damageReturnMsg",`Return Quantity cannot exceed remaining Pending Damage (${available} pcs).`,true);
  damageReturnDrafts.push({group_id:p.group_id,product_id:num(product_id),quantity,movement_date});
- $("drGroup").value="";
+ // Keep the last selected group so the next product can be added from the same group.
+ // Reset only the product and quantity fields for the next preview.
  $("drProduct").innerHTML='<option value="">-- Select Product --</option>';
- $("drProduct").disabled=true;
  $("drQty").value="";
- $("drPendingInfo").textContent="Pending Damage: --";
+ loadDamageReturnProducts();
+ $("drPendingInfo").textContent="Select a product to see pending damage.";
  const m=$("damageReturnMsg");if(m){m.textContent="Product added to Damage Return View.";m.className="msg";}
  renderDamageReturnDrafts();
 }
