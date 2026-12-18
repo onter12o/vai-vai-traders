@@ -410,7 +410,7 @@ function floorStockTable(rows){return `<div class="tablewrap"><table><thead><tr>
 function stockView(){const rows=groupProducts(),amount=rows.reduce((s,p)=>s+num(p.stock)*num(p.rate),0);groupPage("Floor Stock",`${groupHeader("Floor Stock")}<div class="panel"><div class="stat">TOTAL FLOOR STOCK AMOUNT<b>${money(amount)}</b></div>${floorStockTable(rows)}</div>`);}
 function damageView(){
  const detail=groupDamageRows(),amount=detail.reduce((s,x)=>s+x.quantity*x.rate,0);
- groupPage("Damage",`${groupHeader("Damage")}<div class="panel"><div class="stat">PENDING DAMAGE AMOUNT<b>${money(amount)}</b></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Pending Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${detail.map(x=>`<tr><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name||"Unknown")}</td><td>${x.quantity}</td><td>${money(x.rate)}</td><td>${money(x.quantity*x.rate)}</td></tr>`).join("")||"<tr><td colspan=4>No pending damage.</td></tr>"}</tbody></table></div></div>`);
+ groupPage("Damage",`${groupHeader("Damage")}<div class="panel"><div class="stat">DAMAGE AMOUNT<b>${money(amount)}</b></div><div class="tablewrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${detail.map(x=>`<tr><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name||"Unknown")}</td><td>${x.quantity}</td><td>${money(x.rate)}</td><td>${money(x.quantity*x.rate)}</td></tr>`).join("")||"<tr><td colspan=4>No pending damage.</td></tr>"}</tbody></table></div></div>`);
 }
 function allPendingDamage(){
  const previous=activeGroup,totals={};
@@ -468,13 +468,33 @@ async function deleteDamageReturnDate(gid,date){
 function openDamageReturnDateDetails(gid,date){
  if(!owner())return;
  const g=groups.find(x=>String(x.id)===String(gid));if(!g)return;
- const rows=movements.filter(m=>String(m.group_id)===String(gid)&&m.movement_type==="damage_return"&&String(m.movement_date||"")===String(date)).map(m=>{
+ const dateRows=movements.filter(m=>String(m.group_id)===String(gid)&&m.movement_type==="damage_return"&&String(m.movement_date||"")===String(date));
+ const savedNote=dateRows.map(m=>String(m.notes||"").trim()).find(Boolean)||"";
+ const rows=dateRows.map(m=>{
   const p=products.find(x=>String(x.id)===String(m.product_id)),qty=num(m.quantity),rate=num(m.rate)||num(p?.rate);
   return {product:p?.product_name||"Unknown",qty,rate,amount:qty*rate};
  });
  const totalQty=rows.reduce((s,x)=>s+x.qty,0),totalAmount=rows.reduce((s,x)=>s+x.amount,0);
  const title=g.group_name+" Damage Return Details";
- page(title,`<div class="panel"><h2>${esc(title)}</h2><p><b>Date:</b> ${esc(date||"-")}</p></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Product</th><th>Return Qty</th><th>Damage Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.product)}</td><td>${x.qty} pcs</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td></tr>`).join("")||'<tr><td colspan="4">No Damage Return Details.</td></tr>'}</tbody><tfoot><tr><th>Total</th><th>${totalQty} pcs</th><th></th><th>${money(totalAmount)}</th></tr></tfoot></table></div></div>`);
+ page(title,`<div class="panel"><h2>${esc(title)}</h2><div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap"><div style="min-width:130px;flex:0 0 auto;padding-top:9px"><b>Date:</b> ${esc(date||"-")}</div><div style="flex:1;min-width:230px"><label for="damageReturnDateNote">Note</label><textarea id="damageReturnDateNote" rows="2" style="min-height:58px;margin:5px 0 7px" placeholder="à¦à¦–à¦¾à¦¨à§‡ Note à¦²à¦¿à¦–à§à¦¨...">${esc(savedNote)}</textarea><div style="display:flex;justify-content:flex-end;align-items:center;gap:10px"><span id="damageReturnNoteMsg" class="muted" aria-live="polite"></span><button type="button" style="padding:6px 11px;font-size:12px" onclick="saveDamageReturnDateNote('${esc(String(gid))}','${esc(String(date||""))}')">Save Note</button></div></div></div></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Product</th><th>Return Qty</th><th>Damage Rate</th><th>Amount</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.product)}</td><td>${x.qty} pcs</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td></tr>`).join("")||'<tr><td colspan="4">No Damage Return Details.</td></tr>'}</tbody><tfoot><tr><th>Total</th><th>${totalQty} pcs</th><th></th><th>${money(totalAmount)}</th></tr></tfoot></table></div></div>`);
+}
+async function saveDamageReturnDateNote(gid,date){
+ if(!owner())return;
+ const input=$("damageReturnDateNote"),status=$("damageReturnNoteMsg");
+ if(!input)return;
+ const note=input.value.trim();
+ if(status)status.textContent="Saving...";
+ const result=await db.from("stock_movements").update({notes:note})
+  .eq("group_id",gid).eq("movement_type","damage_return").eq("movement_date",date);
+ if(result.error){
+  if(status){status.textContent="Save failed: "+result.error.message;status.className="msg error";}
+  alert("Note save failed: "+result.error.message);
+  return;
+ }
+ await refreshAll();
+ openDamageReturnDateDetails(gid,date);
+ const updatedStatus=$("damageReturnNoteMsg");
+ if(updatedStatus){updatedStatus.textContent="Note saved";updatedStatus.className="msg";}
 }
 let damageReturnDrafts=[];
 function renderDamageReturnDrafts(){
