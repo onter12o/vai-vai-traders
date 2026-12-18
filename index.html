@@ -27,9 +27,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .stat{background:#edf5ef;padding:14px;border-radius:9px}.stat b{display:block;color:var(--green);font-size:20px;margin-top:6px}
 .tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px;margin-top:10px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:#eaf2ec;color:#294b37}
 .toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}.msg{margin:10px 0;color:var(--green);font-size:13px}.error{color:var(--red)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.section-title{margin:20px 0 8px;color:var(--green)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.sr-two-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sr-two-actions button{width:100%;min-height:48px;font-size:14px}.section-title{margin:20px 0 8px;color:var(--green)}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
-@media(max-width:650px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:15px;min-height:95px}.grid2,.grid3,.toolbar{grid-template-columns:1fr}header h1{font-size:17px}.panel{padding:13px}}
+@media(max-width:650px){.sr-two-actions{grid-template-columns:1fr 1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:15px;min-height:95px}.grid2,.grid3,.toolbar{grid-template-columns:1fr}header h1{font-size:17px}.panel{padding:13px}}
 
 .sr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.sr-tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;cursor:pointer;box-shadow:0 2px 8px #173d2808}.sr-tile h3{margin:0;color:var(--green);font-size:20px}.sr-tile p{margin:7px 0 0;color:var(--muted)}.sr-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}.sr-person h2{margin:0;color:var(--green);font-size:27px}.sr-person p{margin:5px 0;color:var(--muted)}.sr-due{background:#dff2e4;color:#174b2d;padding:22px 28px;border-radius:12px;min-width:210px;min-height:100px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:16px;font-weight:700}.sr-due b{display:block;font-size:32px;line-height:1.25;margin-top:9px;font-weight:800}.sr-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.sr-metric{padding:20px;border-radius:12px;color:white}.sr-metric span{font-size:13px;font-weight:bold}.sr-metric b{display:block;font-size:24px;margin-top:8px}.sr-today{background:#087943}.sr-month{background:#2464a5}@media(max-width:650px){.sr-list{gap:9px}.sr-tile{padding:15px}.sr-top{align-items:flex-start}.sr-metrics{gap:9px}.sr-metric{padding:14px}.sr-metric b{font-size:19px}.sr-due{min-width:155px;min-height:88px;padding:17px 20px}.sr-due b{font-size:27px}}
 .present-box{background:#fff;border:1px solid var(--line);border-left:5px solid var(--green2);border-radius:11px;padding:15px 18px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}.present-box span{font-size:13px;font-weight:800;color:var(--muted)}.present-box b{font-size:24px;color:var(--green)}.attendance-pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}.attendance-pill.present{background:#dff2e4;color:#176238}.attendance-pill.absent{background:#fde6e6;color:#a32929}.attendance-pill.unmarked{background:#eef1ef;color:#637168}
@@ -99,7 +99,7 @@ const SUPABASE_KEY="sb_publishable_6rt995LFiqUSKdml1Fwnrg_FI3nI7Bd";
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let user=null, profile=null, groups=[], products=[], members=[], movements=[], daily=[], attendance=[];
 let activeGroup=null, activeMember=null;
-let deliveryReports=[], deliveryReportItems=[], deliveryReportMembers=[];
+let deliveryReports=[], deliveryReportItems=[], deliveryReportMembers=[], srManualEntries=[];
 let undeliveredOverrides={};
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
@@ -150,7 +150,7 @@ async function startApp(){
 async function logout(){await db.auth.signOut();location.reload();}
 async function refreshAll(){
  try{
-  const [g,p,m,d,a,sm,dr,di,dm,uo]=await Promise.all([
+  const [g,p,m,d,a,sm,dr,di,dm,uo,me]=await Promise.all([
    db.from("product_groups").select("*").order("id"),
    db.from("products").select("*").order("product_name"),
    db.from("team_members").select("*").order("id"),
@@ -160,11 +160,13 @@ async function refreshAll(){
    db.from("delivery_reports").select("*").order("report_date",{ascending:false}).limit(2000),
    db.from("delivery_report_items").select("*").limit(10000),
    db.from("delivery_report_members").select("*").limit(10000),
-   db.from("undelivered_amount_overrides").select("*")
+   db.from("undelivered_amount_overrides").select("*"),
+   db.from("sr_manual_entries").select("*").order("entry_date",{ascending:false}).limit(3000)
   ]);
   for(const x of [g,p,m,d])if(x.error)throw x.error;
   groups=g.data||[];products=p.data||[];members=m.data||[];daily=d.data||[];
   deliveryReports=dr.error?[]:(dr.data||[]);deliveryReportItems=di.error?[]:(di.data||[]);deliveryReportMembers=dm.error?[]:(dm.data||[]);
+  srManualEntries=me.error?[]:(me.data||[]); if(me.error)console.warn("SR manual entries table is not ready:",me.error.message);
   movements=sm.error?[]:(sm.data||[]);
   undeliveredOverrides={};
   if(!uo.error)(uo.data||[]).forEach(x=>{undeliveredOverrides[String(x.group_id)]=num(x.amount);});
@@ -918,6 +920,29 @@ async function openTeam(name){
  }
  page("DSR Members",`<div class="cards">${list.map(m=>`<div class="card" onclick="openMember(${JSON.stringify(m.id)})"><h3>${esc(m.member_name)}</h3><p>Open member records</p></div>`).join("")||"<p>No active DSR found.</p>"}</div>`);
 }
+function openSRYesterdaySales(memberId,selectedDate){
+ const m=members.find(x=>String(x.id)===String(memberId));if(!m)return;
+ const date=selectedDate||dhakaDateOffset(-1);
+ page("Yesterday Sales",`<div class="panel"><div class="summary-grid" style="align-items:stretch"><div class="summary-box"><label for="srYesterdayDate">Date</label><input id="srYesterdayDate" type="date" value="${esc(date)}" onchange="renderSRYesterdaySales(${JSON.stringify(memberId)})" style="width:100%"></div><div class="total-box"><span>TOTAL SALES AMOUNT</span><strong id="srYesterdaySalesTotal">0.00</strong></div></div><div id="srYesterdaySalesRows"></div></div>`);
+ renderSRYesterdaySales(memberId);
+}
+function renderSRYesterdaySales(memberId){
+ const date=$("srYesterdayDate")?.value||dhakaDateOffset(-1);
+ const memberReportIds=new Set(deliveryReportMembers.filter(x=>String(x.member_id)===String(memberId)).map(x=>String(x.report_id)));
+ const reportIds=new Set(deliveryReports.filter(r=>memberReportIds.has(String(r.id))&&String(r.report_date)===String(date)).map(r=>String(r.id)));
+ const byProduct=new Map();
+ deliveryReportItems.filter(x=>reportIds.has(String(x.report_id))&&num(x.sales_qty)>0).forEach(x=>{
+  const key=String(x.product_id||x.product_name||"unknown");
+  const current=byProduct.get(key)||{product_id:x.product_id,product_name:x.product_name||products.find(p=>String(p.id)===String(x.product_id))?.product_name||"Unknown",qty:0,amount:0};
+  current.qty+=num(x.sales_qty);current.amount+=num(x.amount);byProduct.set(key,current);
+ });
+ const rows=[...byProduct.values()].map(x=>({...x,rate:x.qty?x.amount/x.qty:0}));
+ const total=rows.reduce((sum,x)=>sum+x.amount,0);
+ const totalEl=$("srYesterdaySalesTotal");if(totalEl)totalEl.textContent=money(total);
+ const body=$("srYesterdaySalesRows");if(!body)return;
+ const rowsHtml=rows.map(x=>`<tr><td>${esc(x.product_name)}</td><td>${x.qty.toLocaleString("en-BD")}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td></tr>`).join("");
+ body.innerHTML=`<div class="tablewrap"><table><thead><tr><th>Product</th><th>Sales Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rowsHtml||"<tr><td colspan=4>No sales records for this date.</td></tr>"}</tbody><tfoot><tr><th colspan="3">Total Sales Amount</th><th>${money(total)}</th></tr></tfoot></table></div>`;
+}
 function openSRTodayDelivery(memberId){
  const m=members.find(x=>String(x.id)===String(memberId));if(!m)return;
  const rows=daily.filter(x=>String(x.member_id)===String(memberId)&&x.record_date===today()&&num(x.delivery_out)>0);
@@ -968,8 +993,43 @@ function openMember(id){
   return;
  }
 
- page("SR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>${esc(srGroup)}</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="actions"><button class="light" onclick="openMemberDeliveryReports(${JSON.stringify(activeMember.id)})">Today's Delivery Reports</button></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th></tr></thead><tbody>${rows.map(x=>{const sale=num(x.sales_qty)*rateFor(x);const cash=num(x.cash_received);return `<tr><td>${esc(x.record_date)}</td><td>${money(cash)}</td><td>${money(sale-cash)}</td></tr>`}).join("")||"<tr><td colspan='3'>No cash records found.</td></tr>"}</tbody></table></div></div>`);
+ const yesterday=dhakaDateOffset(-1);
+ const memberReportIds=new Set(deliveryReportMembers.filter(x=>String(x.member_id)===String(id)).map(x=>String(x.report_id)));
+ const yesterdayReportRows=deliveryReports.filter(r=>memberReportIds.has(String(r.id))&&String(r.report_date)===yesterday);
+ const yesterdaySales=yesterdayReportRows.reduce((sum,r)=>sum+deliveryReportItems.filter(x=>String(x.report_id)===String(r.id)).reduce((a,x)=>a+num(x.amount),0),0);
+ const manual=srManualEntries.filter(x=>String(x.member_id)===String(id));
+ const manualDue=manual.reduce((sum,x)=>sum+num(x.new_due)-num(x.cash_received),0);
+ const totalDue=due+manualDue;
+ const dateMap=new Map();
+ rows.forEach(x=>{
+  const d=String(x.record_date||""); if(!dateMap.has(d))dateMap.set(d,{date:d,cash:0,due:0,note:""});
+  const item=dateMap.get(d); item.cash+=num(x.cash_received); item.due+=num(x.sales_qty)*rateFor(x)-num(x.cash_received);
+ });
+ manual.forEach(x=>{
+  const d=String(x.entry_date||""); if(!dateMap.has(d))dateMap.set(d,{date:d,cash:0,due:0,note:""});
+  const item=dateMap.get(d); item.cash+=num(x.cash_received); item.due+=num(x.new_due); if(String(x.note||"").trim())item.note=[item.note,String(x.note).trim()].filter(Boolean).join("; ");
+ });
+ const srDateRows=[...dateMap.values()].sort((a,b)=>b.date.localeCompare(a.date));
+ const srTableRows=srDateRows.map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.cash)}</td><td>${money(x.due)}</td><td>${x.note?esc(x.note):""}</td></tr>`).join("");
+ page("SR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>${esc(srGroup)}</p></div><div class="sr-due">DUE<b>${money(totalDue)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today" role="button" tabindex="0" style="cursor:pointer" onclick="openSRYesterdaySales(${JSON.stringify(activeMember.id)})"><span>YESTERDAY SALES</span><b>${money(yesterdaySales)}</b></div><div class="sr-metric sr-month"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="actions sr-two-actions"><button class="light" onclick="openMemberDeliveryReports(${JSON.stringify(activeMember.id)})">Today's Delivery Reports</button><button class="light" onclick="openSRManualEntry(${JSON.stringify(activeMember.id)})">Entry</button></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>NOTE</th></tr></thead><tbody>${srTableRows||"<tr><td colspan='4'>No cash records found.</td></tr>"}</tbody></table></div></div>`);
 }
+function openSRManualEntry(memberId){
+ const m=members.find(x=>String(x.id)===String(memberId)); if(!m)return;
+ page("New Entry",`<div class="panel"><label>Date</label><input id="srEntryDate" type="date" value="${today()}"><label>Cash Received</label><input id="srEntryCash" type="number" min="0" step="0.01" placeholder="0.00"><label>New Due</label><input id="srEntryDue" type="number" min="0" step="0.01" placeholder="0.00"><label>Note (Optional)</label><textarea id="srEntryNote" placeholder="Write note if needed"></textarea><div class="actions"><button onclick="saveSRManualEntry(${JSON.stringify(memberId)})">Save Entry</button><button class="light" onclick="openMember(${JSON.stringify(memberId)})">Cancel</button></div><p id="srEntryMsg" class="msg"></p></div>`);
+}
+async function saveSRManualEntry(memberId){
+ const entry_date=$("srEntryDate")?.value, cash_received=num($("srEntryCash")?.value), new_due=num($("srEntryDue")?.value), note=$("srEntryNote")?.value.trim()||"";
+ if(!entry_date){msg("srEntryMsg","Please select a date.",true);return;}
+ if(cash_received<=0&&new_due<=0&&!note){msg("srEntryMsg","Enter Cash Received, New Due, or a Note.",true);return;}
+ const btn=document.querySelector('#pageBody button[onclick^="saveSRManualEntry"]');if(btn)btn.disabled=true;
+ try{
+  const result=await db.from("sr_manual_entries").insert({member_id:memberId,entry_date,cash_received,new_due,note,created_by:user?.id}).select("*").single();
+  if(result.error)throw result.error;
+  srManualEntries.unshift(result.data);
+  openMember(memberId);
+ }catch(e){if(btn)btn.disabled=false;msg("srEntryMsg","Save failed: "+(e.message||String(e)),true);console.error("SR manual entry save failed",e);}
+}
+
 async function saveDSRAttendance(memberId,status){
  if(!owner()){alert("Only Owner can mark attendance.");return;}
  const dateInput=$("attendanceDate");
