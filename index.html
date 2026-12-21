@@ -973,11 +973,10 @@ async function saveDailyRecord(){
  if(!report_date)return msg("salesMsg","Please select a date.",true);
  if(!van)return msg("salesMsg","Please select a Van.",true);
  if(!salesPreviewRows.length)return msg("salesMsg","Add at least one product to Preview.",true);
- const srIds=selectedMembers("SR"),dsrIds=selectedMembers("DSR"),toll=num($("dToll")?.value),others=num($("dOthers")?.value),cash=num($("dCash")?.value),srAllocations=readDueAllocations("SR"),dsrAllocations=readDueAllocations("DSR"),srDue=srAllocations.reduce((sum,x)=>sum+x.amount,0),srDueMemberId=srAllocations[0]?.member_id||null,dsrDueMemberId=dsrAllocations[0]?.member_id||null,notes=$("dNotes")?.value.trim()||"";
- const calculatedDsrDue=Math.max(0,num($("sumDSRDue")?.textContent)),allocatedDsrDue=dsrAllocations.reduce((sum,x)=>sum+x.amount,0);
+ const srIds=selectedMembers("SR"),dsrIds=selectedMembers("DSR"),toll=num($("dToll")?.value),others=num($("dOthers")?.value),cash=num($("dCash")?.value),srAllocations=readDueAllocations("SR"),dsrAllocations=readDueAllocations("DSR"),validDsrAllocations=dsrAllocations.filter(x=>x.member_id&&x.amount>0),srDue=srAllocations.reduce((sum,x)=>sum+x.amount,0),srDueMemberId=srAllocations[0]?.member_id||null,dsrDueMemberId=validDsrAllocations[0]?.member_id||null,notes=$("dNotes")?.value.trim()||"";
+ // DSR Due allocation is optional. Save only complete name + positive amount rows;
+ // an empty or partially filled DSR allocation must never block a report update.
  if(srAllocations.some(x=>!x.member_id||x.amount<=0))return msg("salesMsg","Please select an SR and enter a Due Amount for every SR Due row.",true);
- if(dsrAllocations.some(x=>!x.member_id||x.amount<=0))return msg("salesMsg","Please select a DSR and enter a Due Amount for every DSR Due row.",true);
- if(Math.abs(allocatedDsrDue-calculatedDsrDue)>0.009)return msg("salesMsg",`DSR Due allocations must total ${money(calculatedDsrDue)}. Current total: ${money(allocatedDsrDue)}.`,true);
  const btn=$("saveDailyRecordBtn");if(btn)btn.disabled=true;
  try{
   if(!user?.id)throw new Error("Login session not found. Please login again.");
@@ -989,7 +988,7 @@ async function saveDailyRecord(){
   // Persist the report identity before saving child rows, so a retry after a
   // partial failure updates this report instead of creating another report.
   editingDeliveryReportId=reportId;
-  const allocationPayload=[...srAllocations.map(x=>({report_id:reportId,member_id:Number(x.member_id),member_type:"SR",member_name:memberName(x.member_id),amount:num(x.amount),created_by:user.id})),...dsrAllocations.map(x=>({report_id:reportId,member_id:Number(x.member_id),member_type:"DSR",member_name:memberName(x.member_id),amount:num(x.amount),created_by:user.id}))];
+  const allocationPayload=[...srAllocations.map(x=>({report_id:reportId,member_id:Number(x.member_id),member_type:"SR",member_name:memberName(x.member_id),amount:num(x.amount),created_by:user.id})),...validDsrAllocations.map(x=>({report_id:reportId,member_id:Number(x.member_id),member_type:"DSR",member_name:memberName(x.member_id),amount:num(x.amount),created_by:user.id}))];
   if(isUpdate){const da=await db.from("delivery_report_due_allocations").delete().eq("report_id",reportId);if(da.error)throw da.error;}
   if(allocationPayload.length){const ai=await db.from("delivery_report_due_allocations").insert(allocationPayload);if(ai.error)throw ai.error;}
   const itemPayload=salesPreviewRows.map(x=>({report_id:reportId,product_id:Number(x.product_id),group_id:Number(products.find(p=>String(p.id)===String(x.product_id))?.group_id),group_name:x.group_name,product_name:x.product_name,delivery_out:num(x.out),good_return:num(x.ret),sales_qty:num(x.sales),rate:num(x.rate),amount:num(x.amount),damage_qty:num(x.damage),damage_rate:num(x.damageRate),damage_amount:num(x.damageAmount)}));
