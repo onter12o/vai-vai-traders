@@ -1252,10 +1252,39 @@ function renderMemberAdmin(){$("memberAdmin").innerHTML=`<div class="tablewrap">
 async function addMember(){const member_name=$("mName").value.trim(),member_type=$("mType").value,group_id=$("mGroup").value?num($("mGroup").value):null;if(!member_name)return alert("Enter name.");const r=await db.from("team_members").insert({member_name,member_type,group_id,is_active:true});if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
 async function archiveMember(id){if(!confirm("Archive this member? Historical rows will remain."))return;const r=await db.from("team_members").update({is_active:false}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
 async function openCash(){
- const r=await db.from("owner_private").select("*").order("record_date",{ascending:false}).limit(1000);if(r.error)return alert(r.error.message);
- const rows=r.data||[];page("Cash Book",`<div class="panel"><div class="grid2"><div><label>Date</label><input id="cDate" type="date" value="${today()}"></div><div><label>Type</label><select id="cType"><option value="cash_received">Cash Received</option><option value="expense">Expense</option></select></div></div><label>Amount</label><input id="cAmount" type="number" min=".01" step=".01"><label>Description</label><input id="cDesc"><button onclick="saveCash()">Save Entry</button></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Description</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(x.record_type)}</td><td>${money(x.amount)}</td><td>${esc(x.description)}</td></tr>`).join("")}</tbody></table></div></div>`);
+ const [cashResult,deliveryResult]=await Promise.all([
+  db.from("owner_private").select("*").order("record_date",{ascending:false}).limit(1000),
+  db.from("delivery_reports").select("report_date,van,cash_received").order("report_date",{ascending:false}).limit(5000)
+ ]);
+ if(cashResult.error)return alert(cashResult.error.message);
+ if(deliveryResult.error)return alert(deliveryResult.error.message);
+ const manualRows=cashResult.data||[], reportRows=deliveryResult.data||[];
+ const byDate=new Map();
+ reportRows.forEach(x=>{
+  const amount=num(x.cash_received),date=String(x.report_date||"");
+  if(!date||amount<=0)return;
+  if(!byDate.has(date))byDate.set(date,{date,amount:0,vans:new Map()});
+  const item=byDate.get(date),van=String(x.van||"Others").trim()||"Others";
+  item.amount+=amount;item.vans.set(van,(item.vans.get(van)||0)+amount);
+ });
+ const grouped=new Map();
+ const addCashBookRow=(date,type,amount,description)=>{
+  const key=`${date}|${type}`;
+  if(!grouped.has(key))grouped.set(key,{record_date:date,record_type:type,amount:0,descriptions:[]});
+  const row=grouped.get(key);row.amount+=num(amount);
+  const label=String(description||"").trim();
+  if(label&&!row.descriptions.includes(label))row.descriptions.push(label);
+ };
+ manualRows.forEach(x=>addCashBookRow(String(x.record_date||""),String(x.record_type||"").toLowerCase().replace(/\s+/g,"_"),x.amount,x.description));
+ [...byDate.values()].forEach(x=>addCashBookRow(x.date,"cash_received",x.amount,[...x.vans.keys()].join(" + ")));
+ const rows=[...grouped.values()].map(x=>({...x,description:x.descriptions.join(" + ")}))
+  .sort((a,b)=>String(b.record_date).localeCompare(String(a.record_date))||(a.record_type==="cash_received"?-1:1));
+ const cashIn=manualRows.reduce((s,x)=>s+(String(x.record_type).toLowerCase().replace(/\s+/g,"_")==="cash_received"?num(x.amount):0),0)+[...byDate.values()].reduce((s,x)=>s+num(x.amount),0);
+ const expenses=manualRows.reduce((s,x)=>s+(String(x.record_type).toLowerCase().replace(/\s+/g,"_")==="expense"?num(x.amount):0),0);
+ const balance=cashIn-expenses;
+ page("Cash Book",`<div class="panel"><div class="stat" style="text-align:center;padding:22px"><span style="display:block;font-size:13px;font-weight:700;letter-spacing:.5px">CURRENT CASH BALANCE</span><b style="display:block;font-size:30px;margin-top:8px">${money(balance)}</b></div></div><div class="panel"><div class="grid2"><div><label>Date</label><input id="cDate" type="date" value="${today()}"></div><div><label>Type</label><select id="cType"><option value="" selected disabled>Select Type</option><option value="cash_received">Cash Received</option><option value="expense">Expense</option></select></div></div><label>Amount</label><input id="cAmount" type="number" min=".01" step=".01"><label>Description</label><input id="cDesc"><button onclick="saveCash()">Save Entry</button></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Description</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${x.record_type==="cash_received"?"Cash Received":x.record_type==="expense"?"Expense":esc(x.record_type)}</td><td>${money(x.amount)}</td><td>${esc(x.description||"")}</td></tr>`).join("")||"<tr><td colspan=4>No entries found.</td></tr>"}</tbody></table></div></div>`);
 }
-async function saveCash(){const record_date=$("cDate").value,record_type=$("cType").value,amount=num($("cAmount").value),description=$("cDesc").value.trim();if(!record_date||amount<=0)return alert("Enter valid date and amount.");const r=await db.from("owner_private").insert({record_date,record_type,amount,description});if(r.error)return alert(r.error.message);openCash();}
+async function saveCash(){const record_date=$("cDate").value,record_type=$("cType").value,amount=num($("cAmount").value),description=$("cDesc").value.trim();if(!record_date||!record_type||amount<=0)return alert("Select Type and enter a valid date and amount.");const r=await db.from("owner_private").insert({record_date,record_type,amount,description});if(r.error)return alert(r.error.message);openCash();}
 async function openPrivate(){const r=await db.from("owner_private").select("*").order("record_date",{ascending:false});if(r.error)return alert(r.error.message);page("Owner Private Folder",`<div class="panel"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Description</th></tr></thead><tbody>${(r.data||[]).map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(x.record_type)}</td><td>${money(x.amount)}</td><td>${esc(x.description)}</td></tr>`).join("")}</tbody></table></div></div>`);}
 function openReports(){const month=today().slice(0,7),rows=daily.filter(x=>x.record_date?.startsWith(month));const total=rows.reduce((s,x)=>s+num(x.sales_qty)*num(products.find(p=>p.id===x.product_id)?.rate),0);page("Monthly Report",`<div class="panel"><div class="stat">Current Month Sales<b>${money(total)}</b></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Sales Qty</th><th>Cash</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>p.id===x.product_id)?.product_name)}</td><td>${num(x.sales_qty)}</td><td>${money(x.cash_received)}</td></tr>`).join("")}</tbody></table></div></div>`);}
 function downloadCSV(){const lines=[["Date","Member","Product","Out","Return","Sales","Damage","Cash"],...daily.map(x=>[x.record_date,memberName(x.member_id),products.find(p=>p.id===x.product_id)?.product_name,x.delivery_out,x.return_good,x.sales_qty,x.damage_qty,x.cash_received])];const csv=lines.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="vai-vai-traders-report.csv";a.click();}
