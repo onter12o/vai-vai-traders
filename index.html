@@ -1214,7 +1214,7 @@ function openMember(id){
  });
  manual.forEach(x=>{
   const d=String(x.entry_date||""); if(!dateMap.has(d))dateMap.set(d,{date:d,cash:0,due:0,note:""});
-  const item=dateMap.get(d); item.cash+=num(x.cash_received); item.due+=num(x.new_due)-num(x.item_return); if(String(x.note||"").trim())item.note=[item.note,String(x.note).trim()].filter(Boolean).join("; ");
+  const item=dateMap.get(d); item.cash+=num(x.cash_received)+num(x.item_return); item.due+=num(x.new_due)-num(x.item_return); if(num(x.item_return)>0)item.note=[item.note,`Item Return: ${money(x.item_return)}`].filter(Boolean).join(" + "); if(String(x.note||"").trim())item.note=[item.note,String(x.note).trim()].filter(Boolean).join(" + ");
  });
  memberDeliveryDueRows.forEach(x=>{
   const report=deliveryReports.find(r=>String(r.id)===String(x.report_id));
@@ -1242,6 +1242,11 @@ async function saveSRManualEntry(memberId){
   const result=await db.from("sr_manual_entries").insert({member_id:memberId,entry_date,cash_received,new_due,item_return,note,created_by:user?.id}).select("*").single();
   if(result.error)throw result.error;
   srManualEntries.unshift(result.data);
+  if(cash_received>0){
+   const member=members.find(x=>String(x.id)===String(memberId));
+   const cashResult=await db.from("owner_private").insert({record_date:entry_date,record_type:"cash_received",amount:cash_received,description:`${member?.member_name||"SR"} ${money(cash_received)}`});
+   if(cashResult.error)throw new Error("SR entry saved, but Cash Book update failed: "+cashResult.error.message);
+  }
   openMember(memberId);
  }catch(e){if(btn)btn.disabled=false;msg("srEntryMsg","Save failed: "+(e.message||String(e)),true);console.error("SR manual entry save failed",e);}
 }
