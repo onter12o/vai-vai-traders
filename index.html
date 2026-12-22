@@ -100,7 +100,7 @@ const SUPABASE_KEY="sb_publishable_6rt995LFiqUSKdml1Fwnrg_FI3nI7Bd";
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let user=null, profile=null, groups=[], products=[], members=[], movements=[], daily=[], attendance=[];
 let activeGroup=null, activeMember=null;
-let deliveryReports=[], deliveryReportItems=[], deliveryReportMembers=[], srManualEntries=[];
+let deliveryReports=[], deliveryReportItems=[], deliveryReportMembers=[], deliveryReportDueAllocations=[], srManualEntries=[];
 let undeliveredOverrides={};
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
@@ -151,7 +151,7 @@ async function startApp(){
 async function logout(){await db.auth.signOut();location.reload();}
 async function refreshAll(){
  try{
-  const [g,p,m,d,a,sm,dr,di,dm,uo,me]=await Promise.all([
+  const [g,p,m,d,a,sm,dr,di,dm,da,uo,me]=await Promise.all([
    db.from("product_groups").select("*").order("id"),
    db.from("products").select("*").order("product_name"),
    db.from("team_members").select("*").order("id"),
@@ -161,12 +161,14 @@ async function refreshAll(){
    db.from("delivery_reports").select("*").order("report_date",{ascending:false}).limit(2000),
    db.from("delivery_report_items").select("*").limit(10000),
    db.from("delivery_report_members").select("*").limit(10000),
+   db.from("delivery_report_due_allocations").select("*").limit(10000),
    db.from("undelivered_amount_overrides").select("*"),
    db.from("sr_manual_entries").select("*").order("entry_date",{ascending:false}).limit(3000)
   ]);
   for(const x of [g,p,m,d])if(x.error)throw x.error;
   groups=g.data||[];products=p.data||[];members=m.data||[];daily=d.data||[];
   deliveryReports=dr.error?[]:(dr.data||[]);deliveryReportItems=di.error?[]:(di.data||[]);deliveryReportMembers=dm.error?[]:(dm.data||[]);
+  deliveryReportDueAllocations=da.error?[]:(da.data||[]);if(da.error)console.warn("Delivery report due allocations could not be loaded:",da.error.message);
   srManualEntries=me.error?[]:(me.data||[]); if(me.error)console.warn("SR manual entries table is not ready:",me.error.message);
   movements=sm.error?[]:(sm.data||[]);
   undeliveredOverrides={};
@@ -1155,6 +1157,8 @@ function openMember(id){
  const srGroup=n==="SHAHIN"?"CHOCO CHOCO":n==="NURNOBI"?"LACCHI":(n==="ALOMGIR"||n==="ELAHI")?"DAL":(activeMember.group_id?groupName(activeMember.group_id):"SR");
 
  if(isDSR){
+  const memberDeliveryDueRows=deliveryReportDueAllocations.filter(x=>String(x.member_id)===String(id)&&String(x.member_type||"").toUpperCase()==="DSR");
+  const reportDueTotal=memberDeliveryDueRows.reduce((sum,x)=>sum+num(x.amount),0);
   const attendanceMonth=localToday().slice(0,7);
   const monthStart=attendanceMonth+"-01";
   const attendanceToday=localToday();
@@ -1164,16 +1168,24 @@ function openMember(id){
   const byDate=new Map();
   rows.forEach(x=>{
    const d=x.record_date;
-   if(!byDate.has(d))byDate.set(d,{date:d,cash:0,due:0});
+   if(!byDate.has(d))byDate.set(d,{date:d,cash:0,due:0,note:""});
    const item=byDate.get(d);item.cash+=num(x.cash_received);item.due+=num(x.sales_qty)*rateFor(x)-num(x.cash_received);
   });
   attendance.filter(a=>String(a.member_id)===String(id)).forEach(a=>{
-   if(!byDate.has(a.attendance_date))byDate.set(a.attendance_date,{date:a.attendance_date,cash:0,due:0});
+   if(!byDate.has(a.attendance_date))byDate.set(a.attendance_date,{date:a.attendance_date,cash:0,due:0,note:""});
+  });
+  memberDeliveryDueRows.forEach(x=>{
+   const report=deliveryReports.find(r=>String(r.id)===String(x.report_id));
+   if(!report)return;
+   const d=String(report.report_date||"");if(!byDate.has(d))byDate.set(d,{date:d,cash:0,due:0,note:""});
+   const item=byDate.get(d);item.due+=num(x.amount);
+   const source=String(report.van||"").trim();
+   if(source&&!item.note.split(" + ").includes(source))item.note=[item.note,source].filter(Boolean).join(" + ");
   });
   const dateRows=[...byDate.values()].sort((a,b)=>b.date.localeCompare(a.date));
-  const attendanceRows=dateRows.map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.cash)}</td><td>${money(x.due)}</td><td><span class="attendance-pill ${attendanceByDate.get(x.date)==="Present"?"present":attendanceByDate.get(x.date)==="Absent"?"absent":"unmarked"}">${esc(attendanceByDate.get(x.date)||"Not marked")}</span></td></tr>`).join("");
+  const attendanceRows=dateRows.map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.cash)}</td><td>${money(x.due)}</td><td>${x.note?esc(x.note):""}</td><td><span class="attendance-pill ${attendanceByDate.get(x.date)==="Present"?"present":attendanceByDate.get(x.date)==="Absent"?"absent":"unmarked"}">${esc(attendanceByDate.get(x.date)||"Not marked")}</span></td></tr>`).join("");
   const ownerControl=owner()?`<div class="panel"><div class="topline"><div><b>Mark Attendance</b><p class="muted">Select a date and mark Present or Absent.</p></div><input id="attendanceDate" type="date" value="${localToday()}" max="${localToday()}" style="max-width:190px"></div><div class="actions"><button onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Present')">Present</button><button class="danger" onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Absent')">Absent</button></div><p id="attendanceMsg" class="msg"></p></div>`:"";
-  page("DSR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>DSR</p></div><div class="sr-due">DUE<b>${money(due)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today" role="button" tabindex="0" style="cursor:pointer" onclick="openSRTodayDelivery(${JSON.stringify(activeMember.id)})"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month" role="button" tabindex="0" style="cursor:pointer" onclick="openSRMonthlySales(${JSON.stringify(activeMember.id)})"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="present-box"><span>PRESENT</span><b>${presentDays} Days</b></div>${ownerControl}<div class="actions"><button class="light" onclick="openMemberDeliveryReports(${JSON.stringify(activeMember.id)})">Today's Delivery Reports</button></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>ATTENDANCE</th></tr></thead><tbody>${attendanceRows||"<tr><td colspan='4'>No records found.</td></tr>"}</tbody></table></div></div>`);
+  page("DSR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>DSR</p></div><div class="sr-due">DUE<b>${money(due+reportDueTotal)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today" role="button" tabindex="0" style="cursor:pointer" onclick="openSRTodayDelivery(${JSON.stringify(activeMember.id)})"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month" role="button" tabindex="0" style="cursor:pointer" onclick="openSRMonthlySales(${JSON.stringify(activeMember.id)})"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="present-box"><span>PRESENT</span><b>${presentDays} Days</b></div>${ownerControl}<div class="actions"><button class="light" onclick="openMemberDeliveryReports(${JSON.stringify(activeMember.id)})">Today's Delivery Reports</button></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>NOTE</th><th>ATTENDANCE</th></tr></thead><tbody>${attendanceRows||"<tr><td colspan='5'>No records found.</td></tr>"}</tbody></table></div></div>`);
   return;
  }
 
@@ -1191,8 +1203,10 @@ function openMember(id){
  const yesterdayReportRows=deliveryReports.filter(r=>memberReportIds.has(String(r.id))&&String(r.report_date)===yesterday);
  const yesterdaySales=yesterdayReportRows.reduce((sum,r)=>sum+deliveryReportItems.filter(x=>String(x.report_id)===String(r.id)).reduce((a,x)=>a+num(x.amount),0),0);
  const manual=srManualEntries.filter(x=>String(x.member_id)===String(id));
- const manualDue=manual.reduce((sum,x)=>sum+num(x.new_due)-num(x.cash_received),0);
- const totalDue=due+manualDue;
+ const manualDue=manual.reduce((sum,x)=>sum+num(x.new_due)-num(x.cash_received)-num(x.item_return),0);
+ const memberDeliveryDueRows=deliveryReportDueAllocations.filter(x=>String(x.member_id)===String(id)&&String(x.member_type||"").toUpperCase()==="SR");
+ const reportDueTotal=memberDeliveryDueRows.reduce((sum,x)=>sum+num(x.amount),0);
+ const totalDue=due+manualDue+reportDueTotal;
  const dateMap=new Map();
  rows.forEach(x=>{
   const d=String(x.record_date||""); if(!dateMap.has(d))dateMap.set(d,{date:d,cash:0,due:0,note:""});
@@ -1200,7 +1214,15 @@ function openMember(id){
  });
  manual.forEach(x=>{
   const d=String(x.entry_date||""); if(!dateMap.has(d))dateMap.set(d,{date:d,cash:0,due:0,note:""});
-  const item=dateMap.get(d); item.cash+=num(x.cash_received); item.due+=num(x.new_due); if(String(x.note||"").trim())item.note=[item.note,String(x.note).trim()].filter(Boolean).join("; ");
+  const item=dateMap.get(d); item.cash+=num(x.cash_received); item.due+=num(x.new_due)-num(x.item_return); if(String(x.note||"").trim())item.note=[item.note,String(x.note).trim()].filter(Boolean).join("; ");
+ });
+ memberDeliveryDueRows.forEach(x=>{
+  const report=deliveryReports.find(r=>String(r.id)===String(x.report_id));
+  if(!report)return;
+  const d=String(report.report_date||"");if(!dateMap.has(d))dateMap.set(d,{date:d,cash:0,due:0,note:""});
+  const item=dateMap.get(d);item.due+=num(x.amount);
+  const source=String(report.van||"").trim();
+  if(source&&!item.note.split(" + ").includes(source))item.note=[item.note,source].filter(Boolean).join(" + ");
  });
  const srDateRows=[...dateMap.values()].sort((a,b)=>b.date.localeCompare(a.date));
  const srTableRows=srDateRows.map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.cash)}</td><td>${money(x.due)}</td><td>${x.note?esc(x.note):""}</td></tr>`).join("");
@@ -1208,15 +1230,16 @@ function openMember(id){
 }
 function openSRManualEntry(memberId){
  const m=members.find(x=>String(x.id)===String(memberId)); if(!m)return;
- page("New Entry",`<div class="panel"><label>Date</label><input id="srEntryDate" type="date" value="${today()}"><label>Cash Received</label><input id="srEntryCash" type="number" min="0" step="0.01" placeholder="0.00"><label>New Due</label><input id="srEntryDue" type="number" min="0" step="0.01" placeholder="0.00"><label>Note (Optional)</label><textarea id="srEntryNote" placeholder="Write note if needed"></textarea><div class="actions"><button onclick="saveSRManualEntry(${JSON.stringify(memberId)})">Save Entry</button><button class="light" onclick="openMember(${JSON.stringify(memberId)})">Cancel</button></div><p id="srEntryMsg" class="msg"></p></div>`);
+ page("New Entry",`<div class="panel"><label>Date</label><input id="srEntryDate" type="date" value="${today()}"><label>Cash Received</label><input id="srEntryCash" type="number" min="0" step="0.01" placeholder="0.00"><label>New Due</label><input id="srEntryDue" type="number" min="0" step="0.01" placeholder="0.00"><label>Item Return</label><input id="srEntryItemReturn" type="number" min="0" step="0.01" placeholder="0.00"><label>Note (Optional)</label><textarea id="srEntryNote" placeholder="Write note if needed"></textarea><div class="actions"><button onclick="saveSRManualEntry(${JSON.stringify(memberId)})">Save Entry</button><button class="light" onclick="openMember(${JSON.stringify(memberId)})">Cancel</button></div><p id="srEntryMsg" class="msg"></p></div>`);
 }
 async function saveSRManualEntry(memberId){
- const entry_date=$("srEntryDate")?.value, cash_received=num($("srEntryCash")?.value), new_due=num($("srEntryDue")?.value), note=$("srEntryNote")?.value.trim()||"";
+ const entry_date=$("srEntryDate")?.value, cash_received=num($("srEntryCash")?.value), new_due=num($("srEntryDue")?.value), item_return=num($("srEntryItemReturn")?.value), note=$("srEntryNote")?.value.trim()||"";
  if(!entry_date){msg("srEntryMsg","Please select a date.",true);return;}
- if(cash_received<=0&&new_due<=0&&!note){msg("srEntryMsg","Enter Cash Received, New Due, or a Note.",true);return;}
+ if(cash_received<=0&&new_due<=0&&item_return<=0&&!note){msg("srEntryMsg","Enter Cash Received, New Due, Item Return, or a Note.",true);return;}
+ if(item_return>0&&item_return>0+num($("srEntryDue")?.value)+num($("srEntryCash")?.value)+num($("srEntryItemReturn")?.value)){msg("srEntryMsg","Invalid Item Return amount.",true);return;}
  const btn=document.querySelector('#pageBody button[onclick^="saveSRManualEntry"]');if(btn)btn.disabled=true;
  try{
-  const result=await db.from("sr_manual_entries").insert({member_id:memberId,entry_date,cash_received,new_due,note,created_by:user?.id}).select("*").single();
+  const result=await db.from("sr_manual_entries").insert({member_id:memberId,entry_date,cash_received,new_due,item_return,note,created_by:user?.id}).select("*").single();
   if(result.error)throw result.error;
   srManualEntries.unshift(result.data);
   openMember(memberId);
