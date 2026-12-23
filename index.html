@@ -89,7 +89,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 
 <div id="contentPage" class="hidden">
-<div class="topline"><div><button class="secondary" onclick="goBack()">&#8592; Back</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
+<div class="topline"><div><button class="secondary" onclick="goBack()">&#8592; Back</button><button class="light" style="margin-left:6px" onclick="goHome()">âŒ‚ Home</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
 <div id="pageBody"></div>
 </div>
 </main>
@@ -114,6 +114,20 @@ const owner=()=>profile?.role==="owner";
 function msg(id,text,error=false){const el=$(id);if(el){el.textContent=text;el.className=error?"msg error":"msg";}}
 let navigationStack=[];
 let selectedDeliveryReportDate=deliveryReportToday();
+function addHomeBesideBackButtons(root){
+ if(!root)return;
+ root.querySelectorAll("button").forEach(btn=>{
+  if(btn.dataset.homeAdded==="1")return;
+  const label=(btn.textContent||"").trim();
+  if(/\bBack\b/i.test(label)){
+   btn.dataset.homeAdded="1";
+   const home=document.createElement("button");
+   home.type="button";home.className="light";home.style.marginLeft="6px";
+   home.textContent="âŒ‚ Home";home.onclick=goHome;
+   btn.insertAdjacentElement("afterend",home);
+  }
+ });
+}
 function page(title,html,hint=""){
  // Save the currently visible screen so Back returns exactly one level.
  if(!$ ("contentPage").classList.contains("hidden")){
@@ -121,12 +135,12 @@ function page(title,html,hint=""){
  }
  $("homePage").classList.add("hidden");$("contentPage").classList.remove("hidden");
  const bar=$("contentPage").querySelector(":scope > .topline");if(bar)bar.classList.remove("hidden");
- $("pageTitle").textContent=title;$("pageHint").textContent=hint;$("pageBody").innerHTML=html;
+ $("pageTitle").textContent=title;$("pageHint").textContent=hint;$("pageBody").innerHTML=html;addHomeBesideBackButtons($("pageBody"));
 }
 function goBack(){
  const previous=navigationStack.pop();
  if(previous){
-  $("pageTitle").textContent=previous.title;$("pageHint").textContent=previous.hint;$("pageBody").innerHTML=previous.body;
+  $("pageTitle").textContent=previous.title;$("pageHint").textContent=previous.hint;$("pageBody").innerHTML=previous.body;addHomeBesideBackButtons($("pageBody"));
   $("contentPage").classList.remove("hidden");$("homePage").classList.add("hidden");
   const bar=$("contentPage").querySelector(":scope > .topline");if(bar)bar.classList.remove("hidden");
   return;
@@ -1162,6 +1176,14 @@ function openMember(id){
   const manual=srManualEntries.filter(x=>String(x.member_id)===String(id));
   const manualDue=manual.reduce((sum,x)=>sum+num(x.new_due)-num(x.cash_received)-num(x.item_return),0);
   const totalDSRDue=due+reportDueTotal+manualDue;
+  // DSR sales metrics use the same delivery-report source and calculations as SR.
+  const dsrReportIds=new Set(deliveryReportMembers.filter(x=>String(x.member_id)===String(id)).map(x=>String(x.report_id)));
+  const dsrYesterday=dhakaDateOffset(-1);
+  const dsrYesterdayReports=deliveryReports.filter(r=>dsrReportIds.has(String(r.id))&&String(r.report_date)===dsrYesterday);
+  const yesterdaySales=dsrYesterdayReports.reduce((sum,r)=>sum+deliveryReportItems.filter(x=>String(x.report_id)===String(r.id)).reduce((a,x)=>a+num(x.amount),0),0);
+  const dsrMonthReports=deliveryReports.filter(r=>dsrReportIds.has(String(r.id))&&String(r.report_date||"").startsWith(month));
+  const dsrMonthReportIds=new Set(dsrMonthReports.map(r=>String(r.id)));
+  monthlySales=deliveryReportItems.filter(x=>dsrMonthReportIds.has(String(x.report_id))&&num(x.sales_qty)>0).reduce((sum,x)=>sum+((x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*rateFor(x)),0);
   const attendanceMonth=localToday().slice(0,7);
   const monthStart=attendanceMonth+"-01";
   const attendanceToday=localToday();
@@ -1194,7 +1216,7 @@ function openMember(id){
   const dateRows=[...byDate.values()].sort((a,b)=>b.date.localeCompare(a.date));
   const attendanceRows=dateRows.map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.cash)}</td><td>${money(x.due)}</td><td>${x.note?esc(x.note):""}</td><td><span class="attendance-pill ${attendanceByDate.get(x.date)==="Present"?"present":attendanceByDate.get(x.date)==="Absent"?"absent":"unmarked"}">${esc(attendanceByDate.get(x.date)||"Not marked")}</span></td></tr>`).join("");
   const ownerControl=owner()?`<div class="panel"><div class="topline"><div><b>Mark Attendance</b><p class="muted">Select a date and mark Present or Absent.</p></div><input id="attendanceDate" type="date" value="${localToday()}" max="${localToday()}" style="max-width:190px"></div><div class="actions"><button onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Present')">Present</button><button class="danger" onclick="saveDSRAttendance(${JSON.stringify(activeMember.id)},'Absent')">Absent</button></div><p id="attendanceMsg" class="msg"></p></div>`:"";
-  page("DSR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>DSR</p></div><div class="sr-due">DUE<b>${money(totalDSRDue)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today" role="button" tabindex="0" style="cursor:pointer" onclick="openSRTodayDelivery(${JSON.stringify(activeMember.id)})"><span>TODAY'S DELIVERY</span><b>${todayDelivery.toLocaleString("en-BD")}</b></div><div class="sr-metric sr-month" role="button" tabindex="0" style="cursor:pointer" onclick="openSRMonthlySales(${JSON.stringify(activeMember.id)})"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="present-box"><span>PRESENT</span><b>${presentDays} Days</b></div>${ownerControl}<div class="actions sr-two-actions"><button class="light" onclick="openMemberDeliveryReports(${JSON.stringify(activeMember.id)})">Today's Delivery Reports</button><button class="light" onclick="openSRManualEntry(${JSON.stringify(activeMember.id)})">Entry</button></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>NOTE</th><th>ATTENDANCE</th></tr></thead><tbody>${attendanceRows||"<tr><td colspan='5'>No records found.</td></tr>"}</tbody></table></div></div>`);
+  page("DSR Dashboard",`<div class="sr-top"><div class="sr-person"><h2>${esc(activeMember.member_name)}</h2><p>DSR</p></div><div class="sr-due">DUE<b>${money(totalDSRDue)}</b></div></div><div class="sr-metrics"><div class="sr-metric sr-today" role="button" tabindex="0" aria-label="Open Yesterday Sales details" style="cursor:pointer" onclick="openSRYesterdaySales(${JSON.stringify(activeMember.id)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSRYesterdaySales(${JSON.stringify(activeMember.id)});}"><span>YESTERDAY SALES</span><b>${money(yesterdaySales)}</b></div><div class="sr-metric sr-month" role="button" tabindex="0" aria-label="Open Monthly Sales details" style="cursor:pointer" onclick="openSRMonthlySales(${JSON.stringify(activeMember.id)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSRMonthlySales(${JSON.stringify(activeMember.id)});}"><span>MONTHLY SALES</span><b>${money(monthlySales)}</b></div></div><div class="present-box"><span>PRESENT</span><b>${presentDays} Days</b></div>${ownerControl}<div class="actions sr-two-actions"><button class="light" onclick="openMemberDeliveryReports(${JSON.stringify(activeMember.id)})">Today Delivery Out</button><button class="light" onclick="openSRManualEntry(${JSON.stringify(activeMember.id)})">Entry</button></div><div class="panel"><div class="tablewrap"><table><thead><tr><th>DATE</th><th>CASH RECEIVED</th><th>NEW DUE</th><th>NOTE</th><th>ATTENDANCE</th></tr></thead><tbody>${attendanceRows||"<tr><td colspan='5'>No records found.</td></tr>"}</tbody></table></div></div>`);
   return;
  }
 
