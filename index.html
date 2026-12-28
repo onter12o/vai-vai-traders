@@ -69,6 +69,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
  .sales-preview-table th,.sales-preview-table td{padding:9px 8px}
 }
 
+
+.home-nav-btn{display:inline-flex;align-items:center;gap:5px}
+.home-nav-icon{width:16px;height:16px;display:block;flex:0 0 16px}
 </style>
 </head>
 <body>
@@ -89,7 +92,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </div>
 
 <div id="contentPage" class="hidden">
-<div class="topline"><div><button class="secondary" onclick="goBack()">&#8592; Back</button><button class="light" style="margin-left:6px" onclick="goHome()">âŒ‚ Home</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
+<div class="topline"><div><button class="secondary" onclick="goBack()">&#8592; Back</button><button class="light home-nav-btn" style="margin-left:6px" type="button" aria-label="Home" onclick="goHome()"><svg class="home-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6.2h-5V21h-6a.5.5 0 0 1-.5-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span></button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
 <div id="pageBody"></div>
 </div>
 </main>
@@ -123,7 +126,7 @@ function addHomeBesideBackButtons(root){
    btn.dataset.homeAdded="1";
    const home=document.createElement("button");
    home.type="button";home.className="light";home.style.marginLeft="6px";
-   home.textContent="âŒ‚ Home";home.onclick=goHome;
+   home.classList.add("home-nav-btn");home.setAttribute("aria-label","Home");home.innerHTML='<svg class="home-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6.2h-5V21h-6a.5.5 0 0 1-.5-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span>';home.onclick=goHome;
    btn.insertAdjacentElement("afterend",home);
   }
  });
@@ -361,14 +364,18 @@ async function refreshVanDeliveryReport(vanName,chosenDate){
    const damage=reportItems.reduce((a,x)=>a+num(x.damage_amount),0);
    const net=total-damage,toll=num(r.toll),others=num(r.others),cash=num(r.cash_received);
    const afterToll=net-toll,afterOthers=afterToll-others,afterCash=afterOthers-cash;
-   const srDue=reportDue.filter(x=>x.member_type==="SR").reduce((a,x)=>a+num(x.amount),0)||num(r.sr_due);
+   let srDueRows=reportDue.filter(x=>x.member_type==="SR");
+   if(!srDueRows.length&&num(r.sr_due)>0)srDueRows=[{member_name:members.find(m=>String(m.id)===String(r.sr_due_member_id))?.member_name||"SR",amount:num(r.sr_due)}];
+   const srDue=srDueRows.reduce((a,x)=>a+num(x.amount),0);
    const afterSR=afterCash-srDue;
    const afterSRBalance=Math.max(0,afterSR);
-   const dsrDue=reportDue.filter(x=>x.member_type==="DSR").reduce((a,x)=>a+num(x.amount),0);
+   let dsrDueRows=reportDue.filter(x=>x.member_type==="DSR");
+   if(!dsrDueRows.length&&num(r.dsr_due)>0)dsrDueRows=[{member_name:members.find(m=>String(m.id)===String(r.dsr_due_member_id))?.member_name||"DSR",amount:num(r.dsr_due)}];
+   const dsrDue=dsrDueRows.reduce((a,x)=>a+num(x.amount),0);
    const finalBalance=afterSRBalance-dsrDue;
-   const srDueNames=reportDue.filter(x=>x.member_type==="SR").map(x=>x.member_name).filter(Boolean).join(", ")||sr;
-   const dsrDueNames=reportDue.filter(x=>x.member_type==="DSR").map(x=>x.member_name).filter(Boolean).join(", ")||dsr;
-   return `<div class="panel"><div class="topline"><h3>Memo: ${esc(r.memo_no||"-")}</h3><b>${esc(r.area||"-")}</b></div><p><b>SR:</b> ${esc(sr)} &nbsp; <b>DSR:</b> ${esc(dsr)}</p><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th></tr></thead><tbody>${reportItems.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_amount)}</td></tr>`).join("")||'<tr><td colspan="9">No product details found in this report.</td></tr>'}</tbody></table></div><div class="entry-summary-row"><b>Total Amount</b><strong>${money(total)}</strong></div><div class="entry-summary-row"><b>Damage Amount</b><strong>${money(damage)}</strong></div><div class="entry-summary-row emphasis-summary"><b>Net Sales</b><strong>${money(net)}</strong></div>${toll>0?`<div class="entry-summary-row emphasis-summary"><b>Toll (-)</b><strong>${money(toll)}</strong></div><div class="entry-summary-row"><span>Balance</span><strong>${money(afterToll)}</strong></div>`:""}${others>0?`<div class="entry-summary-row emphasis-summary"><b>Others (-)</b><strong>${money(others)}</strong></div><div class="entry-summary-row"><span>Balance</span><strong>${money(afterOthers)}</strong></div>`:""}${cash>0?`<div class="entry-summary-row emphasis-summary"><b>Cash (-)</b><strong>${money(cash)}</strong></div><div class="entry-summary-row"><span>Balance</span><strong>${money(afterCash)}</strong></div>`:""}${srDue>0?`<div class="entry-summary-row emphasis-summary"><b>SR Due (-)${srDueNames!=="No SR"?`  -  ${esc(srDueNames)}`:""}</b><strong>${money(srDue)}</strong></div><div class="entry-summary-row"><span>Balance</span><strong>${money(afterSR)}</strong></div>`:""}${dsrDue>0?`<div class="entry-summary-row emphasis-summary"><b>DSR Due${dsrDueNames!=="No DSR"?`  -  ${esc(dsrDueNames)}`:""}</b><strong>${money(dsrDue)}</strong></div>`:""}<div class="entry-summary-row"><b>FINAL BALANCE</b><strong>${money(finalBalance)}</strong></div></div>`;
+   const srDueLines=srDueRows.map(x=>`<div class="entry-summary-row emphasis-summary"><b>SR Due (-) - ${esc(x.member_name||"SR")}</b><strong>${money(x.amount)}</strong></div>`).join("");
+   const dsrDueLines=dsrDueRows.map(x=>`<div class="entry-summary-row emphasis-summary"><b>DSR Due (-) - ${esc(x.member_name||"DSR")}</b><strong>${money(x.amount)}</strong></div>`).join("");
+   return `<div class="panel"><div class="topline"><h3>Memo: ${esc(r.memo_no||"-")}</h3><b>${esc(r.area||"-")}</b></div><p><b>SR:</b> ${esc(sr)} &nbsp; <b>DSR:</b> ${esc(dsr)}</p><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Return</th><th>Sales</th><th>Rate</th><th>Amount</th><th>Damage</th><th>Damage Amount</th></tr></thead><tbody>${reportItems.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.good_return)}</td><td>${num(x.sales_qty)}</td><td>${money(x.rate)}</td><td>${money(x.amount)}</td><td>${num(x.damage_qty)}</td><td>${money(x.damage_amount)}</td></tr>`).join("")||'<tr><td colspan="9">No product details found in this report.</td></tr>'}</tbody></table></div><div class="entry-summary-row"><b>Total Amount</b><strong>${money(total)}</strong></div><div class="entry-summary-row"><b>Damage Amount</b><strong>${money(damage)}</strong></div><div class="entry-summary-row emphasis-summary"><b>Net Sales</b><strong>${money(net)}</strong></div>${toll>0?`<div class="entry-summary-row emphasis-summary"><b>Toll (-)</b><strong>${money(toll)}</strong></div><div class="entry-summary-row"><span>Balance</span><strong>${money(afterToll)}</strong></div>`:""}${others>0?`<div class="entry-summary-row emphasis-summary"><b>Others (-)</b><strong>${money(others)}</strong></div><div class="entry-summary-row"><span>Balance</span><strong>${money(afterOthers)}</strong></div>`:""}${cash>0?`<div class="entry-summary-row emphasis-summary"><b>Cash (-)</b><strong>${money(cash)}</strong></div><div class="entry-summary-row"><span>Balance</span><strong>${money(afterCash)}</strong></div>`:""}${srDueLines}${srDue>0?`<div class="entry-summary-row"><span>Balance</span><strong>${money(afterSR)}</strong></div>`:""}${dsrDueLines}<div class="entry-summary-row"><b>FINAL BALANCE</b><strong>${money(finalBalance)}</strong></div></div>`;
   }).join("");
   const statusText=reports.length?`${reports.length} report(s) found for ${vanName} on ${date}.`:`No delivery report found for ${vanName} on ${date}. Check the selected van and date.`;
   const statusEl=$("deliveryReportStatus");if(statusEl)statusEl.textContent=statusText;
@@ -392,16 +399,17 @@ async function openVanDeliveryReport(vanName,reportDate=selectedDeliveryReportDa
  await refreshVanDeliveryReport(vanName,safeDate);
 }
 
+function srItemsForMember(reportId,memberId){
+ const reportItems=deliveryReportItems.filter(x=>String(x.report_id)===String(reportId));
+ const assigned=reportItems.filter(x=>x.sr_member_id!=null&&Number(x.sr_member_id)===Number(memberId));
+ const reportSRs=[...new Set(deliveryReportMembers.filter(x=>String(x.report_id)===String(reportId)&&String(x.member_type||"").toUpperCase()==="SR").map(x=>String(x.member_id)))];
+ if(reportSRs.length===1&&reportSRs[0]===String(memberId)){
+  return [...assigned,...reportItems.filter(x=>x.sr_member_id==null)];
+ }
+ return assigned;
+}
 function openMemberDeliveryReports(memberId){
- const legacyReportIds=new Set(deliveryReportMembers.filter(x=>String(x.member_id)===String(memberId)&&x.member_type==="SR").map(x=>String(x.report_id)));
- const rows=deliveryReports.filter(r=>String(r.report_date)===today()).map(r=>{
-  const allItems=deliveryReportItems.filter(x=>String(x.report_id)===String(r.id));
-  const items=allItems.filter(x=>{
-   if(x.sr_member_id==null)return legacyReportIds.has(String(r.id));
-   return Number(x.sr_member_id)===Number(memberId);
-  });
-  return {report:r,items};
- }).filter(x=>x.items.length);
+ const rows=deliveryReports.filter(r=>String(r.report_date)===today()).map(r=>({report:r,items:srItemsForMember(r.id,memberId)})).filter(x=>x.items.length);
  const html=rows.map(({report:r,items})=>`<div class="panel"><b>${esc(r.van)} | Memo ${esc(r.memo_no||'-')} | ${esc(r.area||'-')}</b><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Sales</th><th>Amount</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.sales_qty)}</td><td>${money(x.amount)}</td></tr>`).join('')}</tbody></table></div></div>`).join('')||'<div class="panel">No delivery reports found for today.</div>';
  page("Today Delivery Out",html);
 }
@@ -1157,10 +1165,9 @@ function openSRYesterdaySales(memberId,selectedDate){
 }
 function renderSRYesterdaySales(memberId){
  const date=$("srYesterdayDate")?.value||dhakaDateOffset(-1);
- const memberReportIds=new Set(deliveryReportMembers.filter(x=>String(x.member_id)===String(memberId)).map(x=>String(x.report_id)));
- const reportIds=new Set(deliveryReports.filter(r=>memberReportIds.has(String(r.id))&&String(r.report_date)===String(date)).map(r=>String(r.id)));
+ const reportIds=new Set(deliveryReports.filter(r=>String(r.report_date)===String(date)).map(r=>String(r.id)));
  const byProduct=new Map();
- deliveryReportItems.filter(x=>reportIds.has(String(x.report_id))&&num(x.sales_qty)>0).forEach(x=>{
+ [...reportIds].flatMap(reportId=>srItemsForMember(reportId,memberId)).filter(x=>num(x.sales_qty)>0).forEach(x=>{
   const key=String(x.product_id||x.product_name||"unknown");
   const current=byProduct.get(key)||{product_id:x.product_id,product_name:x.product_name||products.find(p=>String(p.id)===String(x.product_id))?.product_name||"Unknown",qty:0,amount:0};
   current.qty+=num(x.sales_qty);current.amount+=num(x.amount);byProduct.set(key,current);
@@ -1187,11 +1194,10 @@ function openSRMonthlySales(memberId,month){
 }
 function renderSRMonthlySales(memberId){
  const month=$("srMonthlyMonth")?.value||today().slice(0,7);
- const memberReportIds=new Set(deliveryReportMembers.filter(x=>String(x.member_id)===String(memberId)).map(x=>String(x.report_id)));
- const reports=deliveryReports.filter(r=>memberReportIds.has(String(r.id))&&String(r.report_date||"").startsWith(month));
+ const reports=deliveryReports.filter(r=>String(r.report_date||"").startsWith(month));
  const reportDateById=new Map(reports.map(r=>[String(r.id),String(r.report_date)]));
  const byDate={};
- deliveryReportItems.filter(x=>reportDateById.has(String(x.report_id))&&num(x.sales_qty)>0).forEach(x=>{
+ [...reportDateById.keys()].flatMap(reportId=>srItemsForMember(reportId,memberId)).filter(x=>num(x.sales_qty)>0).forEach(x=>{
   const date=reportDateById.get(String(x.report_id));
   const amount=(x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
   byDate[date]=(byDate[date]||0)+amount;
@@ -1266,18 +1272,15 @@ function openMember(id){
  }
 
  // SR dashboard monthly sales must match the Monthly Sales details calculation.
- const srMonthReportIds=new Set(deliveryReportMembers.filter(x=>String(x.member_id)===String(id)).map(x=>String(x.report_id)));
- const srMonthReports=deliveryReports.filter(r=>srMonthReportIds.has(String(r.id))&&String(r.report_date||"").startsWith(month));
- const srMonthReportIdSet=new Set(srMonthReports.map(r=>String(r.id)));
- monthlySales=deliveryReportItems.filter(x=>srMonthReportIdSet.has(String(x.report_id))&&num(x.sales_qty)>0).reduce((sum,x)=>{
+ const srMonthReports=deliveryReports.filter(r=>String(r.report_date||"").startsWith(month));
+ monthlySales=srMonthReports.flatMap(r=>srItemsForMember(r.id,id)).filter(x=>num(x.sales_qty)>0).reduce((sum,x)=>{
   const amount=(x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
   return sum+amount;
  },0);
 
  const yesterday=dhakaDateOffset(-1);
- const memberReportIds=new Set(deliveryReportMembers.filter(x=>String(x.member_id)===String(id)).map(x=>String(x.report_id)));
- const yesterdayReportRows=deliveryReports.filter(r=>memberReportIds.has(String(r.id))&&String(r.report_date)===yesterday);
- const yesterdaySales=yesterdayReportRows.reduce((sum,r)=>sum+deliveryReportItems.filter(x=>String(x.report_id)===String(r.id)).reduce((a,x)=>a+num(x.amount),0),0);
+ const yesterdayReportRows=deliveryReports.filter(r=>String(r.report_date)===yesterday);
+ const yesterdaySales=yesterdayReportRows.flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.amount),0);
  const manual=srManualEntries.filter(x=>String(x.member_id)===String(id));
  const manualDue=manual.reduce((sum,x)=>sum+num(x.new_due)-num(x.cash_received)-num(x.item_return),0);
  const memberDeliveryDueRows=deliveryReportDueAllocations.filter(x=>String(x.member_id)===String(id)&&String(x.member_type||"").toUpperCase()==="SR");
@@ -1352,7 +1355,7 @@ async function saveDSRAttendance(memberId,status){
  }
 }
 function openTeamAdmin(){
- page("Team Management",`<div class="panel"><h3>Manage Groups</h3><label>New Group Name</label><div class="grid2"><input id="newGroupName" placeholder="Write a new group name"><button onclick="addTeamGroup()">Add Group</button></div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Group Name</th><th>Action</th></tr></thead><tbody>${groups.map(g=>`<tr><td>${esc(g.group_name)}</td><td><button class="danger" onclick="archiveTeamGroup(${g.id})">Remove</button></td></tr>`).join("")||"<tr><td colspan='2'>No groups</td></tr>"}</tbody></table></div><div class="muted" style="margin-top:8px">Remove Ã Â¦â€¢Ã Â¦Â°Ã Â¦Â²Ã Â§â€¡ Group Home Page Ã Â¦â€œ Group selection Ã Â¦Â¥Ã Â§â€¡Ã Â¦â€¢Ã Â§â€¡ Ã Â¦Â²Ã Â§ÂÃ Â¦â€¢Ã Â¦Â¾Ã Â¦Â¬Ã Â§â€¡; Ã Â¦ÂªÃ Â§ÂÃ Â¦Â°Ã Â§â€¹Ã Â¦Â¨Ã Â§â€¹ Sales, Stock Ã Â¦ÂÃ Â¦Â¬Ã Â¦â€š linked records Ã Â¦Â¥Ã Â¦Â¾Ã Â¦â€¢Ã Â¦Â¬Ã Â§â€¡Ã Â¥Â¤</div></div><div class="panel"><h3>Add Team Member / Van</h3><label>Name</label><input id="mName" placeholder="Enter SR / DSR / Van name"><div class="grid2"><div><label>Type</label><select id="mType" onchange="document.getElementById('mGroupWrap').style.display=this.value==='VAN'?'none':'block'"><option value="SR">SR</option><option value="DSR">DSR</option><option value="VAN">Van</option></select></div><div id="mGroupWrap"><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add</button></div><div class="panel"><h3>Team Members & Vans</h3><div id="memberAdmin"></div></div>`);renderMemberAdmin();
+ page("Team Management",`<div class="panel"><h3>Manage Groups</h3><label>New Group Name</label><div class="grid2"><input id="newGroupName" placeholder="Write a new group name"><button onclick="addTeamGroup()">Add Group</button></div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Group Name</th><th>Action</th></tr></thead><tbody>${groups.map(g=>`<tr><td>${esc(g.group_name)}</td><td><button class="danger" onclick="archiveTeamGroup(${g.id})">Remove</button></td></tr>`).join("")||"<tr><td colspan='2'>No groups</td></tr>"}</tbody></table></div><div class="muted" style="margin-top:8px">Removing a group hides it from the Home Page and Group Selection. Previous Sales, Stock and linked records will be preserved.</div></div><div class="panel"><h3>Add Team Member / Van</h3><label>Name</label><input id="mName" placeholder="Enter SR / DSR / Van name"><div class="grid2"><div><label>Type</label><select id="mType" onchange="document.getElementById('mGroupWrap').style.display=this.value==='VAN'?'none':'block'"><option value="SR">SR</option><option value="DSR">DSR</option><option value="VAN">Van</option></select></div><div id="mGroupWrap"><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add</button></div><div class="panel"><h3>Team Members & Vans</h3><div id="memberAdmin"></div></div>`);renderMemberAdmin();
 }
 async function addTeamGroup(){
  const input=$("newGroupName"),group_name=(input?.value||"").trim();
