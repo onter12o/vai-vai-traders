@@ -84,15 +84,21 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <header><h1>VAI VAI TRADERS</h1><div><span id="userLabel" class="muted" style="color:#dcebe1;margin-right:10px"></span><button id="logoutBtn" class="secondary hidden" onclick="logout()">Logout</button></div></header>
 
 <section id="loginPage" class="login">
-<h2>Account Login</h2><p class="muted">Sign in with your Owner or SR account.</p>
-<label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Email address">
-<label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
-<button style="width:100%" onclick="login()">Login</button><p id="loginMessage" class="msg"></p>
+<h2>Account Login</h2>
+<p class="muted">Owner: sign in with Login Code and Password.</p>
+<label>Owner Login Code</label><input id="loginCode" type="text" autocomplete="username" placeholder="Enter login code">
+<label>Password</label><input id="ownerPassword" type="password" autocomplete="current-password" placeholder="Enter password">
+<button style="width:100%" onclick="loginOwnerCode()">Owner Login</button>
+<details style="margin-top:18px"><summary class="muted" style="cursor:pointer">SR Login (existing email account)</summary>
+<div style="margin-top:12px"><label>SR Email</label><input id="email" type="email" autocomplete="username" placeholder="Email address"><label>Password</label><input id="srPassword" type="password" autocomplete="current-password" placeholder="Password"><button class="secondary" style="width:100%" onclick="loginSr()">SR Login</button></div>
+</details>
+<p id="loginMessage" class="msg"></p>
 </section>
 
 <main id="app" class="wrap hidden">
 <div id="homePage">
 <div class="topline"><div><h2 id="welcome">Dashboard</h2><p id="roleText" class="muted"></p></div><button class="light" onclick="refreshAll()">Refresh Data</button></div>
+<div id="ownerAccountSetup" class="panel hidden"></div>
 <div id="stats" class="grid3"></div>
 <div id="homeCards" class="cards"></div>
 </div>
@@ -157,18 +163,61 @@ function goBack(){
  goHome();
 }
 function goHome(){navigationStack=[];$("contentPage").classList.add("hidden");$("homePage").classList.remove("hidden");renderHome();}
-async function login(){
- const email=$("email").value.trim(),password=$("password").value;msg("loginMessage","Signing in...");
+async function loginOwnerCode(){
+ const login_code=$("loginCode").value.trim(),password=$("ownerPassword").value;
+ if(!login_code||!password)return msg("loginMessage","Enter Login Code and Password.",true);
+ msg("loginMessage","Signing in...");
+ try{
+  const response=await fetch(`${SUPABASE_URL}/functions/v1/owner-login`,{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},
+   body:JSON.stringify({action:"login",login_code,password})
+  });
+  const result=await response.json();
+  if(!response.ok||!result.session)return msg("loginMessage",result.error||"Owner login failed.",true);
+  const {error:sessionError}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
+  if(sessionError)return msg("loginMessage",sessionError.message,true);
+  user=result.user;
+  const p=await db.from("profiles").select("id,full_name,role").eq("id",user.id).single();
+  if(p.error||!p.data||p.data.role!=="owner"){await db.auth.signOut();return msg("loginMessage","Owner profile not found or access denied.",true);}
+  profile=p.data;await startApp();
+ }catch(e){msg("loginMessage","Could not connect to Owner Login service: "+e.message,true);}
+}
+async function loginSr(){
+ const email=$("email").value.trim(),password=$("srPassword").value;msg("loginMessage","Signing in...");
  const {data,error}=await db.auth.signInWithPassword({email,password});
  if(error){msg("loginMessage",error.message,true);return;}
  user=data.user;
  const p=await db.from("profiles").select("id,full_name,role").eq("id",user.id).single();
- if(p.error||!p.data||!["owner","sr"].includes(p.data.role)){await db.auth.signOut();msg("loginMessage","Profile not found or access denied.",true);return;}
+ if(p.error||!p.data||p.data.role!=="sr"){await db.auth.signOut();msg("loginMessage","SR profile not found or access denied.",true);return;}
  profile=p.data;await startApp();
+}
+async function createSecondOwner(){
+ const password=$("secondOwnerPassword")?.value||"";
+ if(password.length<12)return msg("secondOwnerMessage","Use a password with at least 12 characters.",true);
+ msg("secondOwnerMessage","Creating second Owner account...");
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)return msg("secondOwnerMessage","Please log in again as Owner.",true);
+  const response=await fetch(`${SUPABASE_URL}/functions/v1/owner-login`,{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":`Bearer ${session.access_token}`},
+   body:JSON.stringify({action:"create_second_owner",password})
+  });
+  const result=await response.json();
+  if(!response.ok||!result.success)return msg("secondOwnerMessage",result.error||"Could not create second Owner.",true);
+  $("secondOwnerPassword").value="";
+  msg("secondOwnerMessage","Second Owner created. Login Code: Onter11. Save the password securely.");
+ }catch(e){msg("secondOwnerMessage","Could not connect: "+e.message,true);}
 }
 async function startApp(){
  $("loginPage").classList.add("hidden");$("app").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");
  $("userLabel").textContent=profile.full_name||profile.role.toUpperCase();
+ const ownerSetup=$("ownerAccountSetup");
+ if(owner()&&ownerSetup){
+  ownerSetup.classList.remove("hidden");
+  ownerSetup.innerHTML=`<h3 style="margin-top:0;color:var(--green)">Second Owner Account</h3><p class="muted">Create the second full-access Owner account. Login Code will be Onter11.</p><label>Set Password for Owner 2 (minimum 12 characters)</label><input id="secondOwnerPassword" type="password" autocomplete="new-password" placeholder="Create a strong password"><button type="button" onclick="createSecondOwner()">Create Owner 2</button><p id="secondOwnerMessage" class="msg"></p>`;
+ }else if(ownerSetup){ownerSetup.classList.add("hidden");ownerSetup.innerHTML="";}
  await refreshAll();
 }
 async function logout(){await db.auth.signOut();location.reload();}
@@ -1384,7 +1433,7 @@ async function archiveTeamGroup(id){
 }
 function renderMemberAdmin(){
  const rows=[...members].sort((a,b)=>String(a.member_type).localeCompare(String(b.member_type))||String(a.member_name).localeCompare(String(b.member_name)));
- $("memberAdmin").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Group</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows.map(m=>`<tr><td>${esc(m.member_name)}</td><td>${String(m.member_type).toUpperCase()==="VAN"?"Van":esc(m.member_type)}</td><td>${m.member_type==="VAN"?"â€”":esc(m.group_id?groupName(m.group_id):"None")}</td><td>${m.is_active===false?"Archived":"Active"}</td><td>${m.is_active===false?`<button class="light" onclick="restoreMember(${m.id})">Restore</button>`:`<button class="light" onclick="editMember(${m.id})">Edit</button> <button class="danger" onclick="archiveMember(${m.id})">Archive</button>`}</td></tr>`).join("")}</tbody></table></div>`;
+ $("memberAdmin").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Group</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows.map(m=>`<tr><td>${esc(m.member_name)}</td><td>${String(m.member_type).toUpperCase()==="VAN"?"Van":esc(m.member_type)}</td><td>${m.member_type==="VAN"?"Ã¢â‚¬â€":esc(m.group_id?groupName(m.group_id):"None")}</td><td>${m.is_active===false?"Archived":"Active"}</td><td>${m.is_active===false?`<button class="light" onclick="restoreMember(${m.id})">Restore</button>`:`<button class="light" onclick="editMember(${m.id})">Edit</button> <button class="danger" onclick="archiveMember(${m.id})">Archive</button>`}</td></tr>`).join("")}</tbody></table></div>`;
 }
 async function addMember(){
  const member_name=$("mName").value.trim(),member_type=$("mType").value,group_id=member_type==="VAN"?null:($("mGroup").value?num($("mGroup").value):null);
@@ -1478,7 +1527,7 @@ function renderPrivateMonthlySummary(month){
  page("Monthly Summary",`<div class="panel"><p class="muted">Automatically calculated from the website's saved Daily Sales Entry records. This page is read-only.</p><label>Select Month</label><input type="month" value="${esc(month)}" onchange="renderPrivateMonthlySummary(this.value)"><div class="stats"><div class="stat">Monthly Sales<b>${money(sales)}</b></div><div class="stat">Cash Received<b>${money(cash)}</b></div><div class="stat">Sales Entries<b>${rows.length}</b></div></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Sales Amount</th><th>Cash Received</th></tr></thead><tbody>${detail||'<tr><td colspan="3">No sales records for this month.</td></tr>'}</tbody><tfoot><tr><th>Total</th><th>${money(sales)}</th><th>${money(cash)}</th></tr></tfoot></table></div></div>`);
 }
 function renderPrivateFolder(def){
- const rows=privateFolderRecords.map(x=>{const d=privatePayload(x);const summary=def.fields.map(k=>d[k]).filter(Boolean).join(" Â· ");return `<tr><td>${esc(x.record_date||"")}</td><td>${esc(summary||"â€”")}</td><td>${def.amount?money(x.amount):"â€”"}</td><td><button class="small secondary" onclick="editPrivateRecord('${x.id}')">Edit</button> <button class="small danger" onclick="deletePrivateRecord('${x.id}')">Delete</button></td></tr>`}).join("");
+ const rows=privateFolderRecords.map(x=>{const d=privatePayload(x);const summary=def.fields.map(k=>d[k]).filter(Boolean).join(" Ã‚Â· ");return `<tr><td>${esc(x.record_date||"")}</td><td>${esc(summary||"Ã¢â‚¬â€")}</td><td>${def.amount?money(x.amount):"Ã¢â‚¬â€"}</td><td><button class="small secondary" onclick="editPrivateRecord('${x.id}')">Edit</button> <button class="small danger" onclick="deletePrivateRecord('${x.id}')">Delete</button></td></tr>`}).join("");
  page(def.name,`<div class="panel"><div class="actions" style="margin-top:12px"><button onclick="showPrivateForm()">+ Add New</button><input id="privateSearch" placeholder="Search records" oninput="filterPrivateRows()"></div><div class="tablewrap"><table id="privateRecordsTable"><thead><tr><th>Date</th><th>Details</th><th>Amount</th><th>Action</th></tr></thead><tbody>${rows||`<tr><td colspan="4">No records added yet.</td></tr>`}</tbody></table></div></div>`);
 }
 function showPrivateForm(id=null){
@@ -1565,8 +1614,8 @@ function renderReportsView(type,value){
    const vanSales=new Map(),groupSales=new Map();detailedRows.forEach(x=>{vanSales.set(x.van,(vanSales.get(x.van)||0)+x.amount);groupSales.set(x.group,(groupSales.get(x.group)||0)+x.amount);});
    body+=`<h3>SR Monthly Assigned Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Monthly Sales</th></tr></thead><tbody>${memberRows.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.type)}</td><td>${money(x.amount)}</td></tr>`).join("")||'<tr><td colspan="3">No assigned SR sales found for this month.</td></tr>'}</tbody></table></div>`;
    body+=`<p class="muted">DSR monthly product sales cannot be separated accurately because saved delivery items store SR assignment only. No DSR amount is estimated or duplicated.</p>`;
-   body+=`<h3>Van Monthly Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Van</th><th>Monthly Sales</th></tr></thead><tbody>${[...vanSales].sort((a,b)=>b[1]-a[1]).map(([name,amount])=>`<tr><td>${esc(name||"â€”")}</td><td>${money(amount)}</td></tr>`).join("")||'<tr><td colspan="2">No van sales found for this month.</td></tr>'}</tbody></table></div>`;
-   body+=`<h3>Group Monthly Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Group</th><th>Monthly Sales</th></tr></thead><tbody>${[...groupSales].sort((a,b)=>b[1]-a[1]).map(([name,amount])=>`<tr><td>${esc(name||"â€”")}</td><td>${money(amount)}</td></tr>`).join("")||'<tr><td colspan="2">No group sales found for this month.</td></tr>'}</tbody></table></div>`;
+   body+=`<h3>Van Monthly Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Van</th><th>Monthly Sales</th></tr></thead><tbody>${[...vanSales].sort((a,b)=>b[1]-a[1]).map(([name,amount])=>`<tr><td>${esc(name||"Ã¢â‚¬â€")}</td><td>${money(amount)}</td></tr>`).join("")||'<tr><td colspan="2">No van sales found for this month.</td></tr>'}</tbody></table></div>`;
+   body+=`<h3>Group Monthly Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Group</th><th>Monthly Sales</th></tr></thead><tbody>${[...groupSales].sort((a,b)=>b[1]-a[1]).map(([name,amount])=>`<tr><td>${esc(name||"Ã¢â‚¬â€")}</td><td>${money(amount)}</td></tr>`).join("")||'<tr><td colspan="2">No group sales found for this month.</td></tr>'}</tbody></table></div>`;
   }
   if(type==="daily"){
    body+=`<h3>Van Summary</h3><div class="tablewrap"><table><thead><tr><th>Van</th><th>Sales</th><th>Cash</th><th>Toll</th><th>Others</th></tr></thead><tbody>${allReports.map(r=>`<tr><td>${esc(r.van||"")}</td><td>${money(reportSales(reportItemsFor([r])))}</td><td>${money(r.cash_received)}</td><td>${money(r.toll)}</td><td>${money(r.others)}</td></tr>`).join("")||'<tr><td colspan="5">No records.</td></tr>'}</tbody></table></div>`;
@@ -1577,7 +1626,7 @@ function renderReportsView(type,value){
   const manual=srManualEntries.filter(x=>String(x.entry_date||"")===date),manualCash=manual.reduce((s,x)=>s+num(x.cash_received)+num(x.item_return),0),manualDue=manual.reduce((s,x)=>s+num(x.new_due),0);
   body=`${reportDateControls("daily",date,"cashdue")}<div class="stats"><div class="stat">Van Cash Received<b>${money(cash)}</b></div><div class="stat">SR/DSR Cash & Returns<b>${money(manualCash)}</b></div><div class="stat">SR/DSR New Due<b>${money(manualDue+due)}</b></div></div><h3>SR / DSR Due Allocations</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Van Report</th><th>Amount</th></tr></thead><tbody>${dueRows.map(x=>`<tr><td>${esc(x.member_name||memberName(x.member_id))}</td><td>${esc(x.member_type||"")}</td><td>${esc(allReports.find(r=>String(r.id)===String(x.report_id))?.van||"")}</td><td>${money(x.amount)}</td></tr>`).join("")||'<tr><td colspan="4">No due allocations for this date.</td></tr>'}</tbody></table></div><h3>SR / DSR Cash Entries</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Cash Received</th><th>Item Return</th><th>New Due</th><th>Note</th></tr></thead><tbody>${manual.map(x=>`<tr><td>${esc(memberName(x.member_id))}</td><td>${money(x.cash_received)}</td><td>${money(x.item_return)}</td><td>${money(x.new_due)}</td><td>${esc(x.note||"")}</td></tr>`).join("")||'<tr><td colspan="5">No SR/DSR entries for this date.</td></tr>'}</tbody></table></div>`;
  }else if(type==="people"){
-  body=`${reportDateControls("daily",date,"people")}<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Assigned Sales</th><th>Cash Received</th><th>New Due</th><th>Attendance</th></tr></thead><tbody>${members.filter(m=>["SR","DSR"].includes(String(m.member_type||"").toUpperCase())).map(m=>{const assigned=items.filter(x=>String(x.sr_member_id)===String(m.id));const manual=srManualEntries.filter(x=>String(x.member_id)===String(m.id)&&String(x.entry_date)===date);const alloc=dueRows.filter(x=>String(x.member_id)===String(m.id));const attendanceRow=attendance.find(x=>String(x.member_id)===String(m.id)&&String(x.attendance_date)===date);const attendanceStatus=attendanceRow?.status||"â€”";return `<tr><td>${esc(m.member_name)}</td><td>${esc(m.member_type)}</td><td>${money(reportSales(assigned))}</td><td>${money(manual.reduce((s,x)=>s+num(x.cash_received)+num(x.item_return),0))}</td><td>${money(manual.reduce((s,x)=>s+num(x.new_due),0)+alloc.reduce((s,x)=>s+num(x.amount),0))}</td><td>${esc(attendanceStatus)}</td></tr>`}).join("")||'<tr><td colspan="6">No SR/DSR members found.</td></tr>'}</tbody></table></div><p class="muted">Assigned Sales uses delivery_report_items.sr_member_id. DSR sales are not assigned to a product row in the current saved structure, so no unverified DSR sales amount is shown.</p>`;
+  body=`${reportDateControls("daily",date,"people")}<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Assigned Sales</th><th>Cash Received</th><th>New Due</th><th>Attendance</th></tr></thead><tbody>${members.filter(m=>["SR","DSR"].includes(String(m.member_type||"").toUpperCase())).map(m=>{const assigned=items.filter(x=>String(x.sr_member_id)===String(m.id));const manual=srManualEntries.filter(x=>String(x.member_id)===String(m.id)&&String(x.entry_date)===date);const alloc=dueRows.filter(x=>String(x.member_id)===String(m.id));const attendanceRow=attendance.find(x=>String(x.member_id)===String(m.id)&&String(x.attendance_date)===date);const attendanceStatus=attendanceRow?.status||"Ã¢â‚¬â€";return `<tr><td>${esc(m.member_name)}</td><td>${esc(m.member_type)}</td><td>${money(reportSales(assigned))}</td><td>${money(manual.reduce((s,x)=>s+num(x.cash_received)+num(x.item_return),0))}</td><td>${money(manual.reduce((s,x)=>s+num(x.new_due),0)+alloc.reduce((s,x)=>s+num(x.amount),0))}</td><td>${esc(attendanceStatus)}</td></tr>`}).join("")||'<tr><td colspan="6">No SR/DSR members found.</td></tr>'}</tbody></table></div><p class="muted">Assigned Sales uses delivery_report_items.sr_member_id. DSR sales are not assigned to a product row in the current saved structure, so no unverified DSR sales amount is shown.</p>`;
  }else if(type==="export"){
   body=`<label>Choose report</label><select id="exportType" onchange="changeExportPeriodType()"><option value="daily">Daily Report</option><option value="monthly">Monthly Report</option><option value="cashdue">Cash & Due Report</option><option value="people">SR & DSR Report</option></select><div id="exportPeriodControl">${reportDateControls("daily",date,"export")}</div><div class="actions"><button onclick="exportSelectedReport()">Download Excel / CSV</button><button class="light" onclick="window.print()">Print / Save PDF</button></div><p class="muted">Download the CSV file and open it in Excel. To create a PDF, select Print and then Save as PDF.</p>`;
  }
