@@ -78,6 +78,24 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .report-menu-grid .report-menu-button h3{margin:0;color:var(--green);font-size:17px;}
 .report-menu-grid .report-menu-button p{margin:8px 0 0;color:var(--muted);font-size:13px;}
 .report-menu-grid .report-menu-button:hover,.report-menu-grid .report-menu-button:focus-visible{border-color:#27834d;background:#f3fbf5;outline:2px solid #27834d;outline-offset:2px;}
+
+@media print{
+ @page{size:A4 landscape;margin:12mm}
+ body{background:#fff!important;color:#111!important;font-size:11px!important}
+ body>header,#loginPage,#homePage,#contentPage>.topline button,#pageBody .actions,#pageBody input,#pageBody select{display:none!important}
+ #app,.wrap,#contentPage,#pageBody{display:block!important;max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
+ #contentPage>.topline{display:block!important;margin:0 0 12px!important}
+ #pageTitle{display:block!important;margin:0!important;font-size:20px!important;color:#111!important}
+ #pageHint{display:none!important}
+ #pageBody .panel{border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+ #pageBody .stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+ #pageBody .stat{background:#f3f3f3!important;border:1px solid #ddd!important;break-inside:avoid}
+ #pageBody .tablewrap{overflow:visible!important;break-inside:avoid}
+ #pageBody table{width:100%!important;min-width:0!important;font-size:10px!important;table-layout:auto!important}
+ #pageBody th,#pageBody td{white-space:normal!important;padding:6px!important;color:#111!important;border:1px solid #bbb!important}
+ #pageBody th{background:#eee!important}
+ #pageBody h3{break-after:avoid;margin-top:14px!important}
+}
 </style>
 </head>
 <body>
@@ -1579,7 +1597,7 @@ function renderReportsView(type,value){
  }else if(type==="people"){
   body=`${reportDateControls("daily",date,"people")}<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Assigned Sales</th><th>Cash Received</th><th>New Due</th><th>Attendance</th></tr></thead><tbody>${members.filter(m=>["SR","DSR"].includes(String(m.member_type||"").toUpperCase())).map(m=>{const assigned=items.filter(x=>String(x.sr_member_id)===String(m.id));const manual=srManualEntries.filter(x=>String(x.member_id)===String(m.id)&&String(x.entry_date)===date);const alloc=dueRows.filter(x=>String(x.member_id)===String(m.id));const attendanceRow=attendance.find(x=>String(x.member_id)===String(m.id)&&String(x.attendance_date)===date);const attendanceStatus=attendanceRow?.status||"â€”";return `<tr><td>${esc(m.member_name)}</td><td>${esc(m.member_type)}</td><td>${money(reportSales(assigned))}</td><td>${money(manual.reduce((s,x)=>s+num(x.cash_received)+num(x.item_return),0))}</td><td>${money(manual.reduce((s,x)=>s+num(x.new_due),0)+alloc.reduce((s,x)=>s+num(x.amount),0))}</td><td>${esc(attendanceStatus)}</td></tr>`}).join("")||'<tr><td colspan="6">No SR/DSR members found.</td></tr>'}</tbody></table></div><p class="muted">Assigned Sales uses delivery_report_items.sr_member_id. DSR sales are not assigned to a product row in the current saved structure, so no unverified DSR sales amount is shown.</p>`;
  }else if(type==="export"){
-  body=`<label>Choose report</label><select id="exportType" onchange="changeExportPeriodType()"><option value="daily">Daily Report</option><option value="monthly">Monthly Report</option><option value="cashdue">Cash & Due Report</option><option value="people">SR & DSR Report</option></select><div id="exportPeriodControl">${reportDateControls("daily",date,"export")}</div><div class="actions"><button onclick="exportSelectedReport()">Download Excel / CSV</button><button class="light" onclick="window.print()">Print / Save PDF</button></div><p class="muted">Download the CSV file and open it in Excel. To create a PDF, select Print and then Save as PDF.</p>`;
+  body=`<label>Choose report</label><select id="exportType" onchange="changeExportPeriodType()"><option value="daily">Daily Report</option><option value="monthly">Monthly Report</option><option value="cashdue">Cash & Due Report</option><option value="people">SR & DSR Report</option></select><div id="exportPeriodControl">${reportDateControls("daily",date,"export")}</div><div class="actions"><button onclick="exportSelectedReport()">Download Excel / CSV</button><button class="light" onclick="printSelectedReport()">Print / Save PDF</button></div><p class="muted">Download the CSV file and open it in Excel. To create a PDF, select Print and then Save as PDF.</p>`;
  }
  page(type==="overview"?"Business Overview":type==="daily"?"Daily Report":type==="monthly"?"Monthly Report":type==="cashdue"?"Cash & Due Report":type==="people"?"SR & DSR Report":"Export Report",`<div class="panel">${body}</div>`);
 }
@@ -1609,6 +1627,22 @@ function exportSelectedReport(){
  const a=document.createElement("a");a.href=url;a.download=`vai-vai-traders-${type}-${period}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  $("pageBody").innerHTML=exportScreen;$("pageTitle").textContent=exportTitle;$("pageHint").textContent=exportHint;
 }
+
+function printSelectedReport(){
+ const type=$("exportType")?.value||"daily",period=$("reportPeriod")?.value||(type==="monthly"?today().slice(0,7):today());
+ if(!period)return alert("Please select a report period.");
+ const exportScreen=$("pageBody")?.innerHTML||"",exportTitle=$("pageTitle")?.textContent||"Export Report",exportHint=$("pageHint")?.textContent||"";
+ renderReportsView(type,period);
+ $("pageTitle").textContent=type==="monthly"?"Monthly Report":type==="daily"?"Daily Report":type==="cashdue"?"Cash & Due Report":"SR & DSR Report";
+ $("pageHint").textContent="";
+ const tables=[...($("pageBody")?.querySelectorAll("table")||[])];
+ if(!tables.length){$("pageBody").innerHTML=exportScreen;$("pageTitle").textContent=exportTitle;$("pageHint").textContent=exportHint;return alert("No report data available to print.");}
+ const restore=()=>{ $("pageBody").innerHTML=exportScreen;$("pageTitle").textContent=exportTitle;$("pageHint").textContent=exportHint;window.removeEventListener("afterprint",restore); };
+ window.addEventListener("afterprint",restore);
+ window.print();
+ setTimeout(()=>{if($("pageTitle")?.textContent!==exportTitle)restore();},60000);
+}
+
 function openReports(){reportMenu();}
 function downloadCSV(){const lines=[["Date","Member","Product","Out","Return","Sales","Damage","Cash"],...daily.map(x=>[x.record_date,memberName(x.member_id),products.find(p=>p.id===x.product_id)?.product_name,x.delivery_out,x.return_good,x.sales_qty,x.damage_qty,x.cash_received])];const csv=lines.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="vai-vai-traders-report.csv";a.click();}
 db.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;const p=await db.from("profiles").select("id,full_name,role").eq("id",user.id).single();if(!p.error&&p.data&&["owner","sr"].includes(p.data.role)){profile=p.data;await startApp();}else await db.auth.signOut();}});
