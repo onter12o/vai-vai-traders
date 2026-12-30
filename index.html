@@ -98,7 +98,6 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <main id="app" class="wrap hidden">
 <div id="homePage">
 <div class="topline"><div><h2 id="welcome">Dashboard</h2><p id="roleText" class="muted"></p></div><button class="light" onclick="refreshAll()">Refresh Data</button></div>
-<div id="ownerAccountSetup" class="panel hidden"></div>
 <div id="stats" class="grid3"></div>
 <div id="homeCards" class="cards"></div>
 </div>
@@ -192,32 +191,9 @@ async function loginSr(){
  if(p.error||!p.data||p.data.role!=="sr"){await db.auth.signOut();msg("loginMessage","SR profile not found or access denied.",true);return;}
  profile=p.data;await startApp();
 }
-async function createSecondOwner(){
- const password=$("secondOwnerPassword")?.value||"";
- if(password.length<12)return msg("secondOwnerMessage","Use a password with at least 12 characters.",true);
- msg("secondOwnerMessage","Creating second Owner account...");
- try{
-  const {data:{session}}=await db.auth.getSession();
-  if(!session)return msg("secondOwnerMessage","Please log in again as Owner.",true);
-  const response=await fetch(`${SUPABASE_URL}/functions/v1/owner-login`,{
-   method:"POST",
-   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":`Bearer ${session.access_token}`},
-   body:JSON.stringify({action:"create_second_owner",password})
-  });
-  const result=await response.json();
-  if(!response.ok||!result.success)return msg("secondOwnerMessage",result.error||"Could not create second Owner.",true);
-  $("secondOwnerPassword").value="";
-  msg("secondOwnerMessage","Second Owner created. Login Code: Onter11. Save the password securely.");
- }catch(e){msg("secondOwnerMessage","Could not connect: "+e.message,true);}
-}
 async function startApp(){
  $("loginPage").classList.add("hidden");$("app").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");
  $("userLabel").textContent=profile.full_name||profile.role.toUpperCase();
- const ownerSetup=$("ownerAccountSetup");
- if(owner()&&ownerSetup){
-  ownerSetup.classList.remove("hidden");
-  ownerSetup.innerHTML=`<h3 style="margin-top:0;color:var(--green)">Second Owner Account</h3><p class="muted">Create the second full-access Owner account. Login Code will be Onter11.</p><label>Set Password for Owner 2 (minimum 12 characters)</label><input id="secondOwnerPassword" type="password" autocomplete="new-password" placeholder="Create a strong password"><button type="button" onclick="createSecondOwner()">Create Owner 2</button><p id="secondOwnerMessage" class="msg"></p>`;
- }else if(ownerSetup){ownerSetup.classList.add("hidden");ownerSetup.innerHTML="";}
  await refreshAll();
 }
 async function logout(){await db.auth.signOut();location.reload();}
