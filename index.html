@@ -1483,7 +1483,7 @@ function showPrivateForm(id=null){
  const def=PRIVATE_FOLDER_DEFS.find(f=>f.key===activePrivateFolder);if(!def)return;
  privateEditId=id;const row=id?privateFolderRecords.find(x=>String(x.id)===String(id)):null;const data=row?privatePayload(row):{};
  const fields=def.fields.map((f,i)=>`<label>${esc(f)}</label>${f==="Details"||f==="Description"||f==="Note"?`<textarea id="pf_${i}" rows="3">${esc(data[f]||"")}</textarea>`:`<input id="pf_${i}" value="${esc(data[f]||"")}" placeholder="${esc(f)}">`}`).join("");
- page((id?"Edit ":"Add New ")+def.name,`<div class="panel"><label>Date</label><input id="pf_date" type="date" value="${esc(row?.record_date||today())}">${fields}${def.amount?`<label>Amount (à§³)</label><input id="pf_amount" type="number" min="0" step="0.01" value="${row?num(row.amount):""}" placeholder="Enter amount">`:""}<div class="actions"><button onclick="savePrivateRecord()">Save</button><button class="secondary" onclick="openPrivateFolder('${def.key}')">Cancel</button></div></div>`);
+ page((id?"Edit ":"Add New ")+def.name,`<div class="panel"><label>Date</label><input id="pf_date" type="date" value="${esc(row?.record_date||today())}">${fields}${def.amount?`<label>Amount (&#2547;)</label><input id="pf_amount" type="number" min="0" step="0.01" value="${row?num(row.amount):""}" placeholder="Enter amount">`:""}<div class="actions"><button onclick="savePrivateRecord()">Save</button><button class="secondary" onclick="openPrivateFolder('${def.key}')">Cancel</button></div></div>`);
 }
 function editPrivateRecord(id){showPrivateForm(id);}
 async function savePrivateRecord(){
