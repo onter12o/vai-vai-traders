@@ -89,8 +89,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <label>Owner Login Code</label><input id="loginCode" type="text" autocomplete="username" placeholder="Enter login code">
 <label>Password</label><input id="ownerPassword" type="password" autocomplete="current-password" placeholder="Enter password">
 <button style="width:100%" onclick="loginOwnerCode()">Owner Login</button>
-<details style="margin-top:18px"><summary class="muted" style="cursor:pointer">SR Login (existing email account)</summary>
-<div style="margin-top:12px"><label>SR Email</label><input id="email" type="email" autocomplete="username" placeholder="Email address"><label>Password</label><input id="srPassword" type="password" autocomplete="current-password" placeholder="Password"><button class="secondary" style="width:100%" onclick="loginSr()">SR Login</button></div>
+<details style="margin-top:18px"><summary class="muted" style="cursor:pointer">SR Login</summary>
+<div style="margin-top:12px"><label>SR Login Code</label><input id="srLoginCode" type="text" autocomplete="username" placeholder="Enter SR Login Code"><label>4-Digit Password</label><input id="srPassword" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="current-password" placeholder="Enter 4-digit password"><button class="secondary" style="width:100%" onclick="loginSr()">SR Login</button></div>
 </details>
 <p id="loginMessage" class="msg"></p>
 </section>
@@ -183,13 +183,24 @@ async function loginOwnerCode(){
  }catch(e){msg("loginMessage","Could not connect to Owner Login service: "+e.message,true);}
 }
 async function loginSr(){
- const email=$("email").value.trim(),password=$("srPassword").value;msg("loginMessage","Signing in...");
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){msg("loginMessage",error.message,true);return;}
- user=data.user;
- const p=await db.from("profiles").select("id,full_name,role").eq("id",user.id).single();
- if(p.error||!p.data||p.data.role!=="sr"){await db.auth.signOut();msg("loginMessage","SR profile not found or access denied.",true);return;}
- profile=p.data;await startApp();
+ const login_code=$("srLoginCode").value.trim(),password=$("srPassword").value;
+ if(!login_code||!/^[0-9]{4}$/.test(password))return msg("loginMessage","Enter Login Code and a 4-digit Password.",true);
+ msg("loginMessage","Signing in...");
+ try{
+  const response=await fetch(`${SUPABASE_URL}/functions/v1/owner-login`,{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},
+   body:JSON.stringify({action:"sr_login",login_code,password})
+  });
+  const result=await response.json();
+  if(!response.ok||!result.session)return msg("loginMessage",result.error||"SR login failed.",true);
+  const {error:sessionError}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
+  if(sessionError)return msg("loginMessage",sessionError.message,true);
+  user=result.user;
+  const profileResult=await db.from("profiles").select("id,full_name,role").eq("id",user.id).single();
+  if(profileResult.error||!profileResult.data||profileResult.data.role!=="sr"){await db.auth.signOut();return msg("loginMessage","SR profile not found or access denied.",true);}
+  profile=profileResult.data;await startApp();
+ }catch(e){msg("loginMessage","Could not connect to SR Login service: "+e.message,true);}
 }
 async function startApp(){
  $("loginPage").classList.add("hidden");$("app").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");
@@ -1388,7 +1399,7 @@ async function saveDSRAttendance(memberId,status){
  }
 }
 function openTeamAdmin(){
- page("Team Management",`<div class="panel"><h3>Manage Groups</h3><label>New Group Name</label><div class="grid2"><input id="newGroupName" placeholder="Write a new group name"><button onclick="addTeamGroup()">Add Group</button></div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Group Name</th><th>Action</th></tr></thead><tbody>${groups.map(g=>`<tr><td>${esc(g.group_name)}</td><td><button class="danger" onclick="archiveTeamGroup(${g.id})">Remove</button></td></tr>`).join("")||"<tr><td colspan='2'>No groups</td></tr>"}</tbody></table></div><div class="muted" style="margin-top:8px">Removing a group hides it from the Home Page and Group Selection. Previous Sales, Stock and linked records will be preserved.</div></div><div class="panel"><h3>Add Team Member / Van</h3><label>Name</label><input id="mName" placeholder="Enter SR / DSR / Van name"><div class="grid2"><div><label>Type</label><select id="mType" onchange="document.getElementById('mGroupWrap').style.display=this.value==='VAN'?'none':'block'"><option value="SR">SR</option><option value="DSR">DSR</option><option value="VAN">Van</option></select></div><div id="mGroupWrap"><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add</button></div><div class="panel"><h3>Team Members & Vans</h3><div id="memberAdmin"></div></div>`);renderMemberAdmin();
+ page("Team Management",`<div class="panel"><h3>Manage Groups</h3><label>New Group Name</label><div class="grid2"><input id="newGroupName" placeholder="Write a new group name"><button onclick="addTeamGroup()">Add Group</button></div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Group Name</th><th>Action</th></tr></thead><tbody>${groups.map(g=>`<tr><td>${esc(g.group_name)}</td><td><button class="danger" onclick="archiveTeamGroup(${g.id})">Remove</button></td></tr>`).join("")||"<tr><td colspan='2'>No groups</td></tr>"}</tbody></table></div><div class="muted" style="margin-top:8px">Removing a group hides it from the Home Page and Group Selection. Previous Sales, Stock and linked records will be preserved.</div></div><div class="panel"><h3>Add Team Member / Van</h3><label>Name</label><input id="mName" placeholder="Enter SR / DSR / Van name"><div class="grid2"><div><label>Type</label><select id="mType" onchange="document.getElementById('mGroupWrap').style.display=this.value==='VAN'?'none':'block'"><option value="SR">SR</option><option value="DSR">DSR</option><option value="VAN">Van</option></select></div><div id="mGroupWrap"><label>Group (optional)</label><select id="mGroup"><option value="">None</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div></div><button onclick="addMember()">Add</button></div><div class="panel"><h3>SR Login Accounts</h3><p class="muted">Create Login Code and 4-digit Password access for the five active SR members.</p><button onclick="createSrLogins()">Create / Update 5 SR Logins</button><p id="srLoginSetupMsg" class="msg"></p></div><div class="panel"><h3>Team Members & Vans</h3><div id="memberAdmin"></div></div>`);renderMemberAdmin();
 }
 async function addTeamGroup(){
  const input=$("newGroupName"),group_name=(input?.value||"").trim();
@@ -1433,6 +1444,27 @@ async function editMember(id){
 }
 async function archiveMember(id){if(!confirm("Archive this member / van? Historical rows will remain."))return;const r=await db.from("team_members").update({is_active:false}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
 async function restoreMember(id){if(!confirm("Restore this member / van?"))return;const r=await db.from("team_members").update({is_active:true}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openTeamAdmin();}
+
+
+async function createSrLogins(){
+ if(!owner())return alert("Only Owner can create SR Login accounts.");
+ const btn=$("pageBody")?.querySelector('button[onclick="createSrLogins()"]');
+ if(btn)btn.disabled=true;
+ msg("srLoginSetupMsg","Creating SR Login accounts...");
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)throw new Error("Owner login required.");
+  const response=await fetch(`${SUPABASE_URL}/functions/v1/owner-login`,{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":`Bearer ${session.access_token}`},
+   body:JSON.stringify({action:"create_sr_accounts"})
+  });
+  const result=await response.json();
+  if(!response.ok||!result.success)throw new Error(result.error||"Could not create SR Login accounts.");
+  msg("srLoginSetupMsg",result.message||"SR Login accounts created successfully.");
+ }catch(e){msg("srLoginSetupMsg",e.message,true);}
+ finally{if(btn)btn.disabled=false;}
+}
 
 async function openCash(){
  const [cashResult,deliveryResult]=await Promise.all([
