@@ -25,13 +25,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px;box-shadow:0 2px 8px #173d2808}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .stat{background:#edf5ef;padding:14px;border-radius:9px}.stat b{display:block;color:var(--green);font-size:20px;margin-top:6px}
+.home-sr-stat{display:flex;flex-direction:column;justify-content:center;min-height:88px}.home-sr-stat span{font-size:12px;font-weight:800;color:#52665a}.home-sr-stat b{font-size:22px}.home-sr-due{background:linear-gradient(135deg,#f4a51c,#d97706);border:2px solid #ffcf70;box-shadow:0 5px 18px #b453092e;transform:scale(1.025)}.home-sr-due span,.home-sr-due b{color:#fff}.home-sr-due span{font-size:14px}.home-sr-due b{font-size:28px}@media(max-width:650px){.home-sr-due{transform:none}.home-sr-stat b{font-size:19px}.home-sr-due b{font-size:25px}}
+
 .tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px;margin-top:10px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:#eaf2ec;color:#294b37}
 .toolbar{display:grid;grid-template-columns:2fr 1fr;gap:10px}.msg{margin:10px 0;color:var(--green);font-size:13px}.error{color:var(--red)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.sr-two-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sr-two-actions button{width:100%;min-height:48px;font-size:14px}.section-title{margin:20px 0 8px;color:var(--green)}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 @media(max-width:650px){.sr-two-actions{grid-template-columns:1fr 1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:15px;min-height:95px}.grid2,.grid3,.toolbar{grid-template-columns:1fr}header h1{font-size:17px}.panel{padding:13px}}
 
-.sr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.sr-tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;cursor:pointer;box-shadow:0 2px 8px #173d2808}.sr-tile h3{margin:0;color:var(--green);font-size:20px}.sr-tile p{margin:7px 0 0;color:var(--muted)}.sr-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}.sr-person h2{margin:0;color:var(--green);font-size:27px}.sr-person p{margin:5px 0;color:var(--muted)}.sr-due{background:#dff2e4;color:#174b2d;padding:22px 28px;border-radius:12px;min-width:210px;min-height:100px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:16px;font-weight:700}.sr-due b{display:block;font-size:32px;line-height:1.25;margin-top:9px;font-weight:800}.sr-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.sr-metric{padding:20px;border-radius:12px;color:white}.sr-metric span{font-size:13px;font-weight:bold}.sr-metric b{display:block;font-size:24px;margin-top:8px}.sr-today{background:#087943}.sr-month{background:#2464a5}@media(max-width:650px){.sr-list{gap:9px}.sr-tile{padding:15px}.sr-top{align-items:flex-start}.sr-metrics{gap:9px}.sr-metric{padding:14px}.sr-metric b{font-size:19px}.sr-due{min-width:155px;min-height:88px;padding:17px 20px}.sr-due b{font-size:27px}}
+.sr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.sr-tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;cursor:pointer;box-shadow:0 2px 8px #173d2808}.sr-tile h3{margin:0;color:var(--green);font-size:20px}.sr-tile p{margin:7px 0 0;color:var(--muted)}.sr-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}.sr-person h2{margin:0;color:var(--green);font-size:27px}.sr-person p{margin:5px 0;color:var(--muted)}.sr-due{background:#dff2e4;color:#174b2d;padding:22px 28px;border-radius:12px;min-width:210px;min-height:100px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:16px;font-weight:700}.sr-due b{display:block;font-size:32px;line-height:1.25;margin-top:9px;font-weight:800}.sr-metrics{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.sr-metric{padding:20px;border-radius:12px;color:white}.sr-metric span{font-size:13px;font-weight:bold}.sr-metric b{display:block;font-size:24px;margin-top:8px}.sr-today{background:#087943}.sr-month{background:#2464a5}.sr-delivery{background:#8054b8}.sr-due-metric{background:linear-gradient(135deg,#f4a51c,#d97706);color:#fff;padding:22px;border:3px solid #ffcf70;box-shadow:0 5px 18px #b453092e;transform:scale(1.025)}.sr-due-metric span{font-size:15px}.sr-due-metric b{font-size:30px}.sr-metrics-three{grid-template-columns:1fr 1fr 1.15fr;align-items:stretch}@media(max-width:650px){.sr-metrics-three{grid-template-columns:1fr 1fr}.sr-due-metric{grid-column:1/-1;transform:none}.sr-due-metric b{font-size:30px}}@media(max-width:650px){.sr-list{gap:9px}.sr-tile{padding:15px}.sr-top{align-items:flex-start}.sr-metrics{gap:9px}.sr-metric{padding:14px}.sr-metric b{font-size:19px}.sr-due{min-width:155px;min-height:88px;padding:17px 20px}.sr-due b{font-size:27px}}
 .present-box{background:#fff;border:1px solid var(--line);border-left:5px solid var(--green2);border-radius:11px;padding:15px 18px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}.present-box span{font-size:13px;font-weight:800;color:var(--muted)}.present-box b{font-size:24px;color:var(--green)}.attendance-pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}.attendance-pill.present{background:#dff2e4;color:#176238}.attendance-pill.absent{background:#fde6e6;color:#a32929}.attendance-pill.unmarked{background:#eef1ef;color:#637168}
 
 .summary-grid{display:grid;grid-template-columns:1.35fr .9fr;gap:14px;margin-top:14px;align-items:stretch}.summary-row{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:#f5f7f5;color:#24352b;margin:5px 0;padding:13px 14px;border:1px solid #e3eae4}.summary-row b{color:#075b35}.summary-row{cursor:default}.summary-row.summary-link{cursor:pointer;transition:background .15s}.summary-row.summary-link:hover{background:#e8f2eb}.floor-stock-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.floor-stock-head h3{margin:0}.floor-stock-head input{width:min(320px,100%);margin:0}.total-box{display:flex;flex-direction:column;justify-content:center;gap:12px;border:2px solid #16834c;background:#fff}.total-box span{font-size:13px;color:#607268;font-weight:bold}.total-box strong{font-size:30px;color:#087943}.group-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.group-page-head{margin:4px 0 14px}.summary-box{min-width:0}@media(max-width:700px){.summary-grid{grid-template-columns:1fr}.total-box strong{font-size:26px}}
@@ -85,13 +87,11 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 
 <section id="loginPage" class="login">
 <h2>Account Login</h2>
-<p class="muted">Owner: sign in with Login Code and Password.</p>
-<label>Owner Login Code</label><input id="loginCode" type="text" autocomplete="username" placeholder="Enter login code">
-<label>Password</label><input id="ownerPassword" type="password" autocomplete="current-password" placeholder="Enter password">
-<button style="width:100%" onclick="loginOwnerCode()">Owner Login</button>
-<details style="margin-top:18px"><summary class="muted" style="cursor:pointer">SR Login</summary>
-<div style="margin-top:12px"><label>SR Login Code</label><input id="srLoginCode" type="text" autocomplete="username" placeholder="Enter SR Login Code"><label>4-Digit Password</label><input id="srPassword" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="current-password" placeholder="Enter 4-digit password"><button class="secondary" style="width:100%" onclick="loginSr()">SR Login</button></div>
-</details>
+<p id="loginDescription" class="muted">Owner: sign in with Login Code and Password.</p>
+<label id="loginCodeLabel">Owner Login Code</label><input id="loginCode" type="text" autocomplete="username" placeholder="Enter Owner Login Code">
+<label>Password</label><input id="ownerPassword" type="password" autocomplete="current-password" placeholder="Enter Password">
+<button id="mainLoginButton" style="width:100%" onclick="submitSelectedLogin()">Owner Login</button>
+<button id="switchLoginButton" class="secondary" style="width:100%;margin-top:18px" onclick="switchLoginMode()">SR Login</button>
 <p id="loginMessage" class="msg"></p>
 </section>
 
@@ -125,6 +125,34 @@ const money=n=>Number(n||0).toLocaleString("en-BD",{minimumFractionDigits:2,maxi
 const num=n=>Number(n||0);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const owner=()=>profile?.role==="owner";
+let loginMode="owner";
+function switchLoginMode(){
+ loginMode=loginMode==="owner"?"sr":"owner";
+ $("loginDescription").textContent=loginMode==="owner"?"Owner: sign in with Login Code and Password.":"SR: sign in with Login Code and Password.";
+ $("loginCodeLabel").textContent=loginMode==="owner"?"Owner Login Code":"SR Login Code";
+ $("loginCode").placeholder=loginMode==="owner"?"Enter Owner Login Code":"Enter SR Login Code";
+ $("ownerPassword").placeholder=loginMode==="owner"?"Enter Password":"Enter 4-Digit Password";
+ $("ownerPassword").setAttribute("inputmode",loginMode==="owner"?"text":"numeric");
+ $("ownerPassword").setAttribute("maxlength",loginMode==="owner"?"128":"4");
+ $("mainLoginButton").textContent=loginMode==="owner"?"Owner Login":"SR Login";
+ $("switchLoginButton").textContent=loginMode==="owner"?"SR Login":"Owner Login";
+ $("loginMessage").textContent="";
+}
+function submitSelectedLogin(){if(loginMode==="owner")loginOwnerCode();else loginSr();}
+function currentSrMember(){
+ if(!profile||profile.role!=="sr")return null;
+ const key=String(profile.full_name||"").trim().toUpperCase();
+ return members.find(m=>String(m.member_type||"").toUpperCase()==="SR"&&String(m.member_name||"").trim().toUpperCase()===key)||null;
+}
+function memberAssignedGroupName(m){
+ const n=String(m?.member_name||"").trim().toUpperCase();
+ if(n==="SHAHIN")return "CHOCO CHOCO";
+ if(n==="NURNOBI")return "LACCHI";
+ if(n==="ALOMGIR"||n==="ELAHI")return "DAL";
+ return m?.group_id?groupName(m.group_id):"";
+}
+function srOwnsGroup(group){const m=currentSrMember();return !!m&&String(memberAssignedGroupName(m)).trim().toUpperCase()===String(group?.group_name||"").trim().toUpperCase();}
+function requireOwnerOrSR(){return owner()||profile?.role==="sr";}
 function msg(id,text,error=false){const el=$(id);if(el){el.textContent=text;el.className=error?"msg error":"msg";}}
 let navigationStack=[];
 let selectedDeliveryReportDate=deliveryReportToday();
@@ -183,7 +211,7 @@ async function loginOwnerCode(){
  }catch(e){msg("loginMessage","Could not connect to Owner Login service: "+e.message,true);}
 }
 async function loginSr(){
- const login_code=$("srLoginCode").value.trim(),password=$("srPassword").value;
+ const login_code=$("loginCode").value.trim(),password=$("ownerPassword").value;
  if(!login_code||!/^[0-9]{4}$/.test(password))return msg("loginMessage","Enter Login Code and a 4-digit Password.",true);
  msg("loginMessage","Signing in...");
  try{
@@ -259,7 +287,27 @@ function renderHome(){
   ? todayReportItems.reduce((sum,x)=>sum+num(x.amount),0)
   : todayRows.reduce((sum,x)=>sum+num(x.sales_qty)*num(products.find(p=>String(p.id)===String(x.product_id))?.rate),0);
  const stockValue=products.reduce((s,p)=>s+num(p.stock)*num(p.rate),0);
- $("stats").innerHTML=[["Today's Sales",money(sales)],["Total Stock Amount",money(stockValue)],["Active Products",products.filter(p=>p.is_active!==false).length]].map(x=>`<div class="stat">${x[0]}<b>${x[1]}</b></div>`).join("");
+ if(owner()){
+  $("stats").innerHTML=[["Today's Sales",money(sales)],["Total Stock Amount",money(stockValue)],["Active Products",products.filter(p=>p.is_active!==false).length]].map(x=>`<div class="stat">${x[0]}<b>${x[1]}</b></div>`).join("");
+ }else if(profile?.role==="sr"){
+  $("welcome").textContent="SR Homepage";
+  $("roleText").textContent="Welcome SR";
+  const mine=currentSrMember();
+  if(mine){
+   const id=String(mine.id);
+   const srRows=daily.filter(x=>String(x.member_id)===id);
+   const srRate=x=>num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
+   const baseDue=srRows.reduce((sum,x)=>sum+num(x.sales_qty)*srRate(x)-num(x.cash_received),0);
+   const manual=srManualEntries.filter(x=>String(x.member_id)===id);
+   const manualDue=manual.reduce((sum,x)=>sum+num(x.new_due)-num(x.cash_received)-num(x.item_return),0);
+   const allocatedDue=deliveryReportDueAllocations.filter(x=>String(x.member_id)===id&&String(x.member_type||"").toUpperCase()==="SR").reduce((sum,x)=>sum+num(x.amount),0);
+   const totalDue=baseDue+manualDue+allocatedDue;
+   const yesterday=dhakaDateOffset(-1);
+   const yesterdaySales=deliveryReports.filter(r=>String(r.report_date)===yesterday).flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.amount),0);
+   const todayDeliveryOut=deliveryReports.filter(r=>String(r.report_date)===today()).flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.delivery_out)*(num(x.rate)||num(products.find(p=>String(p.id)===String(x.product_id))?.rate)),0);
+   $("stats").innerHTML=`<div class="stat home-sr-stat"><span>YESTERDAY SALES</span><b>${money(yesterdaySales)}</b></div><div class="stat home-sr-stat"><span>TODAY'S DELIVERY OUT</span><b>${money(todayDeliveryOut)}</b></div><div class="stat home-sr-stat home-sr-due"><span>DUE</span><b>${money(totalDue)}</b></div>`;
+  }else $("stats").innerHTML="";
+ }else $("stats").innerHTML="";
  // Show every group loaded from product_groups on the Home Page.
  // Keep the existing display names for the original three groups.
  const groupCards=groups.map(g=>{
@@ -268,19 +316,22 @@ function renderHome(){
   const displayName=key==="chocochoco"?"Choco Choco":key==="dal"?"Dal":(key==="lacchi"||key==="lacci")?"Lacchi":raw;
   return [displayName,"group",g];
  });
- const cards=[
+ const mineForHome=profile?.role==="sr"?currentSrMember():null;
+ const cards=owner()?[
   ...groupCards,
   ["SR","team","SR"],["DSR","team","DSR"]
- ];
+ ]:[...[ ["TODAY'S DELIVERY REPORT","todayDeliveryReport",null] ],...groupCards,...(mineForHome?[[mineForHome.member_name,"member",mineForHome]]:[])];
  if(owner()){
   cards.unshift(["TODAY'S DELIVERY REPORT","todayDeliveryReport",null]);
   cards.push(["Cash","cash",null],["Owner Private Folder","private",null],["Manage Products","products",null],["Manage Team","teamManage",null],["Daily Sales Entry","sales",null],["Stock In / Adjustment","stock",null],["Reports","reports",null],["Damage Return","damageReturn",null]);
  }
- $("homeCards").innerHTML=cards.map(c=>{const photo=c[1]==="group"?groupPhotoFor(c[2]?.group_name||c[0]):"";return `<div class="card ${c[1]==="group"?"group-card ":""}${c[1]==="todayDeliveryReport"?"delivery-report-card":""}" onclick="${c[1]==="todayDeliveryReport"?"openDeliveryTeamList()":`openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')`}">${photo?`<img class="group-photo" src="${photo}" alt="${esc(c[0])}" loading="lazy" onerror="this.style.display='none'">`:""}<h3>${esc(c[0])}</h3>${c[1]==="group"?`<p>Stock - Damage - Sales - History</p>`:c[1]==="todayDeliveryReport"?`<p>Open Van 1 - Van 2 - Others</p>`:`<p>Open ${esc(c[0])}</p>`}</div>`;}).join("");
+ $("homeCards").innerHTML=cards.map(c=>{const photo=c[1]==="group"?groupPhotoFor(c[2]?.group_name||c[0]):"";return `<div class="card ${c[1]==="group"?"group-card ":""}${c[1]==="todayDeliveryReport"&&owner()?"delivery-report-card":""}" onclick="${c[1]==="todayDeliveryReport"?"openDeliveryTeamList()":`openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')`}">${photo?`<img class="group-photo" src="${photo}" alt="${esc(c[0])}" loading="lazy" onerror="this.style.display='none'">`:""}<h3>${esc(c[0])}</h3>${c[1]==="group"?`<p>${!owner()&&!srOwnsGroup(c[2])?"Floor Stock":"Stock - Damage - Sales - History"}</p>`:c[1]==="todayDeliveryReport"?`<p>Open Van 1 - Van 2 - Others</p>`:`<p>Open ${esc(c[0])}</p>`}</div>`;}).join("");
 }
 function openCard(type,id,name){
+ if(!owner()&&!( ["todayDeliveryReport","group","team","member"].includes(type)))return alert("This section is not available for SR accounts.");
  if(type==="todayDeliveryReport"){openDeliveryTeamList();return;}
  if(type==="group"){activeGroup=groups.find(g=>String(g.id)===String(id));openGroup();return;}
+ if(type==="member"){openMember(id);return;}
  if(type==="team"){openTeam(name);return;}
  if(type==="products"){openProductAdmin();return;}
  if(type==="teamManage"){openTeamAdmin();return;}
@@ -453,6 +504,7 @@ function srItemsForMember(reportId,memberId){
  return assigned;
 }
 function openMemberDeliveryReports(memberId){
+ if(!owner()){const mine=currentSrMember();if(profile?.role!=="sr"||!mine||String(mine.id)!==String(memberId))return alert("You can only view your own delivery out.");}
  const rows=deliveryReports.filter(r=>String(r.report_date)===today()).map(r=>({report:r,items:srItemsForMember(r.id,memberId)})).filter(x=>x.items.length);
  const html=rows.map(({report:r,items})=>`<div class="panel"><b>${esc(r.van)} | Memo ${esc(r.memo_no||'-')} | ${esc(r.area||'-')}</b><div class="tablewrap"><table><thead><tr><th>Group</th><th>Product</th><th>Out</th><th>Sales</th><th>Amount</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.group_name)}</td><td>${esc(x.product_name)}</td><td>${num(x.delivery_out)}</td><td>${num(x.sales_qty)}</td><td>${money(x.amount)}</td></tr>`).join('')}</tbody></table></div></div>`).join('')||'<div class="panel">No delivery reports found for today.</div>';
  page("Today Delivery Out",html);
@@ -527,6 +579,11 @@ function groupSummaryData(){
 }
 function openGroup(){
  if(!activeGroup)return;
+ if(!owner()&&!srOwnsGroup(activeGroup)){
+  const rows=groupProducts(),amount=rows.reduce((sum,p)=>sum+num(p.stock)*num(p.rate),0);
+  groupPage(activeGroup.group_name,`${groupHeader(activeGroup.group_name,"goHome()")}<div class="panel"><div class="floor-stock-head"><h3>FLOOR STOCK</h3><input id="floorStockSearch" type="search" placeholder="Search product name..." oninput="filterFloorStock()" aria-label="Search floor stock products"></div><div class="stat">TOTAL FLOOR STOCK AMOUNT<b>${money(amount)}</b></div><div id="floorStockResults">${floorStockTable(rows)}</div></div>`);
+  return;
+ }
  const d=groupSummaryData();
  groupPage(activeGroup.group_name,`${groupHeader(activeGroup.group_name,"goHome()")}
  <div class="tabs group-tabs"><button class="active" onclick="openGroup()">Stock</button><button onclick="damageView()">Damage</button><button onclick="groupDaily()">Daily Sales</button><button onclick="groupMonthly()">Monthly Sales</button><button class="light" onclick="openStockEntry()">Stock Entry</button><button class="secondary" onclick="history()">Stock Movement History</button></div>
@@ -1187,7 +1244,9 @@ async function saveDailyRecord(){
 async function openTeam(name){
  const kind=String(name||"").trim().toUpperCase();
  if(kind!=="SR" && kind!=="DSR") return;
- const list=(members||[]).filter(m=>String(m.member_type||"").trim().toUpperCase()===kind && m.is_active!==false);
+ if(!owner()&&kind==="DSR")return alert("DSR Folder access is not available.");
+ let list=(members||[]).filter(m=>String(m.member_type||"").trim().toUpperCase()===kind && m.is_active!==false);
+ if(!owner()&&kind==="SR"){const mine=currentSrMember();list=mine?[mine]:[];}
  if(kind==="SR"){
   const groupFor=m=>{
    const n=String(m.member_name||"").trim().toUpperCase();
@@ -1253,6 +1312,10 @@ function renderSRMonthlySales(memberId){
 }
 
 function openMember(id){
+ if(!owner()){
+  const mine=currentSrMember();
+  if(profile?.role!=="sr"||!mine||String(mine.id)!==String(id)||String(members.find(m=>String(m.id)===String(id))?.member_type||"").toUpperCase()!=="SR")return alert("You can only view your own SR account.");
+ }
  activeMember=members.find(m=>String(m.id)===String(id));
  if(!activeMember){page("Member Dashboard",`<div class="panel">Member information not found. <button onclick="openTeam('SR')">Back</button></div>`);return;}
  const isDSR=String(activeMember.member_type||"").trim().toUpperCase()==="DSR";
@@ -1325,6 +1388,8 @@ function openMember(id){
  const yesterday=dhakaDateOffset(-1);
  const yesterdayReportRows=deliveryReports.filter(r=>String(r.report_date)===yesterday);
  const yesterdaySales=yesterdayReportRows.flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.amount),0);
+ const todayDeliveryReports=deliveryReports.filter(r=>String(r.report_date)===today());
+ const todayDeliveryOutAmount=todayDeliveryReports.flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.delivery_out)*(num(x.rate)||num(products.find(p=>String(p.id)===String(x.product_id))?.rate)),0);
  const manual=srManualEntries.filter(x=>String(x.member_id)===String(id));
  const manualDue=manual.reduce((sum,x)=>sum+num(x.new_due)-num(x.cash_received)-num(x.item_return),0);
  const memberDeliveryDueRows=deliveryReportDueAllocations.filter(x=>String(x.member_id)===String(id)&&String(x.member_type||"").toUpperCase()==="SR");
