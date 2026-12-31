@@ -152,7 +152,7 @@ function memberAssignedGroupName(m){
  if(n==="ALOMGIR"||n==="ELAHI")return "DAL";
  return m?.group_id?groupName(m.group_id):"";
 }
-function srOwnsGroup(group){const m=currentSrMember();return !!m&&String(memberAssignedGroupName(m)).trim().toUpperCase()===String(group?.group_name||"").trim().toUpperCase();}
+function srOwnsGroup(group){const m=currentSrMember();const assignedGroup=m?.group_id?groupName(m.group_id):memberAssignedGroupName(m);return !!m&&String(assignedGroup).trim().toUpperCase()===String(group?.group_name||"").trim().toUpperCase();}
 function requireOwnerOrSR(){return owner()||profile?.role==="sr";}
 function msg(id,text,error=false){const el=$(id);if(el){el.textContent=text;el.className=error?"msg error":"msg";}}
 let navigationStack=[];
@@ -670,13 +670,13 @@ function openGroup(){
 
 function openGroupDO(){
  if(!activeGroup)return;
+ // SR users may only open the DO history for their assigned Group.
+ if(!owner()&&!srOwnsGroup(activeGroup))return alert("You can only view DO history for your assigned Group.");
  const selectedMonth=$("doMonth")?.value||today().slice(0,7);
- const allRows=groupDoEntries.filter(x=>String(x.group_id)===String(activeGroup.id));
- const rows=allRows.filter(x=>String(x.do_date||"").slice(0,7)===selectedMonth).sort((a,b)=>String(b.do_date).localeCompare(String(a.do_date)));
+ const rows=groupDoEntries.filter(x=>String(x.group_id)===String(activeGroup.id)&&String(x.do_date||"").slice(0,7)===selectedMonth).sort((a,b)=>String(b.do_date).localeCompare(String(a.do_date)));
  const total=rows.reduce((sum,x)=>sum+num(x.amount),0);
- const form=owner()?`<div class="panel"><h3>ADD NEW DO</h3><label>Date</label><input id="doDate" type="date" value="${today()}"><label>Amount (à§³)</label><input id="doAmount" type="number" min="0.01" step="0.01" placeholder="Enter amount"><label>Note (Optional)</label><textarea id="doNote" placeholder="Enter note"></textarea><button id="saveDoButton" onclick="saveGroupDO()">Save DO</button><p id="doMessage" class="msg"></p></div>`:"";
  const table=rows.map(x=>`<tr><td>${esc(x.do_date)}</td><td>${money(x.amount)}</td><td>${esc(x.note||"-")}</td>${owner()?`<td><button class="light" onclick="editGroupDO('${esc(x.id)}')">Edit</button> <button class="danger" onclick="deleteGroupDO('${esc(x.id)}')">Delete</button></td>`:""}</tr>`).join("");
- groupPage("DO History",`${groupHeader("DO History")}<div class="panel"><label for="doMonth">SELECT MONTH</label><input id="doMonth" type="month" value="${esc(selectedMonth)}" onchange="openGroupDO()"><div class="stat">THIS MONTH'S TOTAL DO<b>${money(total)}</b></div></div>${form}<div class="panel"><h3>DO HISTORY</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Amount</th><th>Note</th>${owner()?"<th>Action</th>":""}</tr></thead><tbody>${table||`<tr><td colspan="${owner()?4:3}">No DO entries found for this month.</td></tr>`}</tbody></table></div></div>`);
+ groupPage("DO History",`${groupHeader("DO History")}<div class="panel"><label for="doMonth">SELECT MONTH</label><input id="doMonth" type="month" value="${esc(selectedMonth)}" onchange="openGroupDO()"><div class="stat">THIS MONTH'S TOTAL DO<b>${money(total)}</b></div></div><div class="panel"><h3>DO HISTORY</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Amount</th><th>Note</th>${owner()?"<th>Action</th>":""}</tr></thead><tbody>${table||`<tr><td colspan="${owner()?4:3}">No DO entries found for this month.</td></tr>`}</tbody></table></div></div>`);
 }
 async function reloadGroupDO(){const r=await db.from("group_do_entries").select("*").order("do_date",{ascending:false}).limit(5000);if(r.error)throw r.error;groupDoEntries=r.data||[];}
 async function saveGroupDO(){if(!owner())return alert("Only Owner can add DO entries.");const date=$("doDate")?.value,amount=num($("doAmount")?.value),note=$("doNote")?.value?.trim()||null;const button=$("saveDoButton");if(!date||amount<=0)return msg("doMessage","Enter a valid date and amount.",true);button.disabled=true;try{const r=await db.from("group_do_entries").insert({group_id:activeGroup.id,do_date:date,amount,note,created_by:user.id});if(r.error)throw r.error;await reloadGroupDO();openGroupDO();}catch(e){msg("doMessage",e.message,true);button.disabled=false;}}
