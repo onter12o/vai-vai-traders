@@ -113,7 +113,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 const SUPABASE_URL="https://pygrqsqzwtoghdskecdl.supabase.co";
 const SUPABASE_KEY="sb_publishable_6rt995LFiqUSKdml1Fwnrg_FI3nI7Bd";
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let user=null, profile=null, groups=[], allGroups=[], products=[], members=[], movements=[], daily=[], attendance=[];
+let user=null, profile=null, groups=[], allGroups=[], products=[], members=[], movements=[], daily=[], attendance=[], productPriceHistory=[];
 let activeGroup=null, activeMember=null;
 let deliveryReports=[], deliveryReportItems=[], deliveryReportMembers=[], deliveryReportDueAllocations=[], srManualEntries=[];
 let undeliveredOverrides={};
@@ -241,7 +241,7 @@ async function startApp(){
 async function logout(){await db.auth.signOut();location.reload();}
 async function refreshAll(){
  try{
-  const [g,p,m,d,a,sm,dr,di,dm,da,uo,me,doRows]=await Promise.all([
+  const [g,p,m,d,a,sm,dr,di,dm,da,uo,me,doRows,ph]=await Promise.all([
    db.from("product_groups").select("*").order("id"),
    db.from("products").select("*").order("product_name"),
    db.from("team_members").select("*").order("id"),
@@ -254,7 +254,8 @@ async function refreshAll(){
    db.from("delivery_report_due_allocations").select("*").limit(10000),
    db.from("undelivered_amount_overrides").select("*"),
    db.from("sr_manual_entries").select("*").order("entry_date",{ascending:false}).limit(3000),
-   db.from("group_do_entries").select("*").order("do_date",{ascending:false}).limit(5000)
+   db.from("group_do_entries").select("*").order("do_date",{ascending:false}).limit(5000),
+   db.from("product_price_history").select("*").order("effective_date",{ascending:true}).limit(20000)
   ]);
   for(const x of [g,p,m,d])if(x.error)throw x.error;
   allGroups=g.data||[];groups=allGroups.filter(x=>!String(x.group_name||"").startsWith("__ARCHIVED_GROUP__:"));products=p.data||[];members=m.data||[];daily=d.data||[];
@@ -262,6 +263,8 @@ async function refreshAll(){
   deliveryReportDueAllocations=da.error?[]:(da.data||[]);if(da.error)console.warn("Delivery report due allocations could not be loaded:",da.error.message);
   srManualEntries=me.error?[]:(me.data||[]); if(me.error)console.warn("SR manual entries table is not ready:",me.error.message);
   groupDoEntries=doRows.error?[]:(doRows.data||[]); if(doRows.error)console.warn("DO table is not ready:",doRows.error.message);
+  productPriceHistory=ph.error?[]:(ph.data||[]); if(ph.error)console.warn("Product price history is not ready; current product rates are being used:",ph.error.message);
+  products=products.map(p=>({...p,rate:groupRate(p.id,today())}));
   movements=sm.error?[]:(sm.data||[]);
   undeliveredOverrides={};
   if(!uo.error)(uo.data||[]).forEach(x=>{undeliveredOverrides[String(x.group_id)]=num(x.amount);});
@@ -290,7 +293,7 @@ function renderHome(){
  const todayReportItems=deliveryReportItems.filter(x=>todayReportIds.has(String(x.report_id)));
  const sales=todayReportItems.length
   ? todayReportItems.reduce((sum,x)=>sum+num(x.amount),0)
-  : todayRows.reduce((sum,x)=>sum+num(x.sales_qty)*num(products.find(p=>String(p.id)===String(x.product_id))?.rate),0);
+  : todayRows.reduce((sum,x)=>sum+num(x.sales_qty)*groupRate(x.product_id,x.record_date),0);
  const stockValue=products.reduce((s,p)=>s+num(p.stock)*num(p.rate),0);
  if(owner()){
   $("stats").innerHTML=[["Today's Sales",money(sales)],["Total Stock Amount",money(stockValue)],["Active Products",products.filter(p=>p.is_active!==false).length]].map(x=>`<div class="stat">${x[0]}<b>${x[1]}</b></div>`).join("");
@@ -301,7 +304,7 @@ function renderHome(){
   if(mine){
    const id=String(mine.id);
    const srRows=daily.filter(x=>String(x.member_id)===id);
-   const srRate=x=>num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
+   const srRate=x=>groupRate(x.product_id,x.record_date);
    const baseDue=srRows.reduce((sum,x)=>sum+num(x.sales_qty)*srRate(x)-num(x.cash_received),0);
    const manual=srManualEntries.filter(x=>String(x.member_id)===id);
    const manualDue=manual.reduce((sum,x)=>sum+num(x.new_due)-num(x.cash_received)-num(x.item_return),0);
@@ -309,7 +312,7 @@ function renderHome(){
    const totalDue=baseDue+manualDue+allocatedDue;
    const yesterday=dhakaDateOffset(-1);
    const yesterdaySales=deliveryReports.filter(r=>String(r.report_date)===yesterday).flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.amount),0);
-   const todayDeliveryOut=deliveryReports.filter(r=>String(r.report_date)===today()).flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.delivery_out)*(num(x.rate)||num(products.find(p=>String(p.id)===String(x.product_id))?.rate)),0);
+   const todayDeliveryOut=deliveryReports.filter(r=>String(r.report_date)===today()).flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.delivery_out)*(num(x.rate)||groupRate(x.product_id,today())),0);
    $("stats").innerHTML=`<div class="stat home-sr-stat"><span>YESTERDAY SALES</span><b>${money(yesterdaySales)}</b></div><div class="stat home-sr-stat"><span>TODAY'S DELIVERY OUT</span><b>${money(todayDeliveryOut)}</b></div><div class="stat home-sr-stat home-sr-due"><span>DUE</span><b>${money(totalDue)}</b></div>`;
   }else $("stats").innerHTML="";
  }else $("stats").innerHTML="";
@@ -604,17 +607,20 @@ function groupHeader(title,back="openGroup()"){
  return `<div class="topline group-page-head"><div><button class="secondary" onclick="${back}">&#8592; Back</button><h2 style="display:inline-block;margin:0 0 0 12px">${esc(title)}</h2></div></div>`;
 }
 function groupProducts(){return products.filter(p=>String(p.group_id)===String(activeGroup?.id)&&p.is_active!==false);}
-function groupRate(id){return num(products.find(p=>String(p.id)===String(id))?.rate);}
+function groupRate(id,date=today()){
+ const rows=productPriceHistory.filter(x=>String(x.product_id)===String(id)&&String(x.effective_date||"")<=String(date||today())).sort((a,b)=>String(b.effective_date).localeCompare(String(a.effective_date)));
+ return rows.length?num(rows[0].rate):num(products.find(p=>String(p.id)===String(id))?.rate);
+}
 function groupDamageRows(){
  const gid=String(activeGroup.id),out=[];
  // Damage source 1: saved Today's Delivery Reports only. Legacy daily_records damage is intentionally excluded.
  const reportIds=new Set(deliveryReports.map(r=>String(r.id)));
  deliveryReportItems.filter(x=>reportIds.has(String(x.report_id))&&String(x.group_id)===gid&&num(x.damage_qty)>0).forEach(x=>{
   const report=deliveryReports.find(r=>String(r.id)===String(x.report_id));
-  out.push({date:report?.report_date||"",product_id:x.product_id,quantity:num(x.damage_qty),rate:num(x.damage_rate)||num(x.rate)||groupRate(x.product_id),source:"Today's Delivery Report"});
+  out.push({date:report?.report_date||"",product_id:x.product_id,quantity:num(x.damage_qty),rate:num(x.damage_rate)||num(x.rate)||groupRate(x.product_id,report?.report_date||today()),source:"Today's Delivery Report"});
  });
  // Damage source 2: separate Stock Entry Damage records.
- movements.filter(m=>String(m.group_id)===gid&&m.movement_type==="damaged").forEach(m=>out.push({date:m.movement_date,product_id:m.product_id,quantity:num(m.quantity),rate:num(m.rate)||groupRate(m.product_id),source:"Stock Entry Damage"}));
+ movements.filter(m=>String(m.group_id)===gid&&m.movement_type==="damaged").forEach(m=>out.push({date:m.movement_date,product_id:m.product_id,quantity:num(m.quantity),rate:num(m.rate)||groupRate(m.product_id,m.movement_date),source:"Stock Entry Damage"}));
  // Damage Return records reduce pending damage only; original damage history is retained.
  const returned={};
  movements.filter(m=>String(m.group_id)===gid&&m.movement_type==="damage_return").forEach(m=>{const k=String(m.product_id);returned[k]=(returned[k]||0)+num(m.quantity);});
@@ -629,7 +635,7 @@ function todayDeliveryReportRows(){
   const report=todays.find(r=>String(r.id)===String(x.report_id));
   const links=deliveryReportMembers.filter(m=>String(m.report_id)===String(x.report_id));
   const memberNames=links.map(m=>m.member_name||memberName(m.member_id)).filter(Boolean);
-  const rate=num(x.rate)||groupRate(x.product_id);
+  const rate=num(x.rate)||groupRate(x.product_id,report?.report_date||today());
   return {...x,report,rate,deliveryAmount:num(x.delivery_out)*rate,memberNames:[...new Set(memberNames)]};
  });
 }
@@ -640,11 +646,11 @@ function groupSummaryData(){
  const reportTodayRows=todayDeliveryReportRows();
  const deliveryQty=reportTodayRows.reduce((s,x)=>s+num(x.delivery_out),0),deliveryAmount=reportTodayRows.reduce((s,x)=>s+x.deliveryAmount,0);
  const monthRows=daily.filter(x=>String(products.find(p=>String(p.id)===String(x.product_id))?.group_id)===String(activeGroup.id));
- const srDue=monthRows.reduce((s,x)=>s+Math.max(0,num(x.sales_qty)*groupRate(x.product_id)-num(x.cash_received)),0);
+ const srDue=monthRows.reduce((s,x)=>s+Math.max(0,num(x.sales_qty)*groupRate(x.product_id,x.record_date)-num(x.cash_received)),0);
  // Undelivered remains based on Daily Sales records; today's delivery value comes from Today's Delivery Reports.
  const undeliveredRows=todayRows.map(x=>({...x,undelivered:Math.max(0,num(x.delivery_out)-num(x.sales_qty)-num(x.return_good)-num(x.damage_qty))})).filter(x=>x.undelivered>0);
  const undeliveredQty=undeliveredRows.reduce((s,x)=>s+x.undelivered,0);
- const calculatedUndeliveredAmount=undeliveredRows.reduce((s,x)=>s+x.undelivered*groupRate(x.product_id),0);
+ const calculatedUndeliveredAmount=undeliveredRows.reduce((s,x)=>s+x.undelivered*groupRate(x.product_id,x.record_date),0);
  const hasManualUndelivered=Object.prototype.hasOwnProperty.call(undeliveredOverrides,String(activeGroup.id));
  const undeliveredAmount=hasManualUndelivered?num(undeliveredOverrides[String(activeGroup.id)]):calculatedUndeliveredAmount;
  return {ps,floor,damageRows,damageQty,damageAmount,todayRows,reportTodayRows,deliveryQty,deliveryAmount,srDue,undeliveredRows,undeliveredQty,undeliveredAmount,calculatedUndeliveredAmount,hasManualUndelivered,total:floor+damageAmount+undeliveredAmount+srDue+deliveryAmount};
@@ -853,7 +859,7 @@ function undeliveredView(){
   <hr>
   <h3 class="section-title">Calculated Undelivered Details</h3>
   <div class="muted"></div>
-  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Qty</th><th>Calculated Amount</th></tr></thead><tbody>${d.undeliveredRows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${x.undelivered}</td><td>${money(x.undelivered*groupRate(x.product_id))}</td></tr>`).join("")||"<tr><td colspan=5>No calculated Undelivered details.</td></tr>"}</tbody></table></div>
+  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Qty</th><th>Calculated Amount</th></tr></thead><tbody>${d.undeliveredRows.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${x.undelivered}</td><td>${money(x.undelivered*groupRate(x.product_id,x.record_date))}</td></tr>`).join("")||"<tr><td colspan=5>No calculated Undelivered details.</td></tr>"}</tbody></table></div>
  </div>`);
 }
 async function saveUndeliveredAmount(){
@@ -876,7 +882,7 @@ async function saveUndeliveredAmount(){
   if(message){message.textContent=error.message.includes("undelivered_amount_overrides")?"Database setup is required. Run the supplied SQL file in Supabase SQL Editor, then try again.":error.message;message.className="msg error";}
  }
 }
-function srDueView(){const rows=daily.filter(x=>String(products.find(p=>String(p.id)===String(x.product_id))?.group_id)===String(activeGroup.id));const data=rows.map(x=>({...x,due:Math.max(0,num(x.sales_qty)*groupRate(x.product_id)-num(x.cash_received))})).filter(x=>x.due>0);const total=data.reduce((s,x)=>s+x.due,0);groupPage("SR Due",`${groupHeader("SR Due")}<div class="panel"><div class="stat">TOTAL SR DUE<b>${money(total)}</b></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Sales Qty</th><th>Due Amount</th></tr></thead><tbody>${data.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${num(x.sales_qty)}</td><td>${money(x.due)}</td></tr>`).join("")||"<tr><td colspan=5>No SR due.</td></tr>"}</tbody></table></div></div>`);}
+function srDueView(){const rows=daily.filter(x=>String(products.find(p=>String(p.id)===String(x.product_id))?.group_id)===String(activeGroup.id));const data=rows.map(x=>({...x,due:Math.max(0,num(x.sales_qty)*groupRate(x.product_id,x.record_date)-num(x.cash_received))})).filter(x=>x.due>0);const total=data.reduce((s,x)=>s+x.due,0);groupPage("SR Due",`${groupHeader("SR Due")}<div class="panel"><div class="stat">TOTAL SR DUE<b>${money(total)}</b></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Product</th><th>Sales Qty</th><th>Due Amount</th></tr></thead><tbody>${data.map(x=>`<tr><td>${esc(x.record_date)}</td><td>${esc(memberName(x.member_id))}</td><td>${esc(products.find(p=>String(p.id)===String(x.product_id))?.product_name)}</td><td>${num(x.sales_qty)}</td><td>${money(x.due)}</td></tr>`).join("")||"<tr><td colspan=5>No SR due.</td></tr>"}</tbody></table></div></div>`);}
 function todayDeliveryView(){
  const rows=todayDeliveryReportRows();
  const total=rows.reduce((sum,x)=>sum+x.deliveryAmount,0);
@@ -896,9 +902,9 @@ function renderGroupDaily(){
  const byProduct=new Map();
  deliveryReportItems.filter(x=>reportIds.has(String(x.report_id))&&String(x.group_id)===String(activeGroup.id)).forEach(x=>{
   const key=String(x.product_id||x.product_name||"unknown");
-  const current=byProduct.get(key)||{product_id:x.product_id,product_name:x.product_name||products.find(p=>String(p.id)===String(x.product_id))?.product_name||"Unknown",qty:0,amount:0,rate:num(x.rate)||groupRate(x.product_id)};
+  const current=byProduct.get(key)||{product_id:x.product_id,product_name:x.product_name||products.find(p=>String(p.id)===String(x.product_id))?.product_name||"Unknown",qty:0,amount:0,rate:num(x.rate)||groupRate(x.product_id,deliveryReports.find(r=>String(r.id)===String(x.report_id))?.report_date||today())};
   current.qty+=num(x.sales_qty);
-  current.amount+=num(x.amount);
+  current.amount+=(x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*current.rate;
   byProduct.set(key,current);
  });
  const rows=[...byProduct.values()];
@@ -942,7 +948,7 @@ function renderGroupMonthly(){
  deliveryReportItems.filter(x=>reportIds.has(String(x.report_id))&&String(x.group_id)===String(activeGroup.id)&&num(x.sales_qty)>0).forEach(x=>{
   const report=deliveryReports.find(r=>String(r.id)===String(x.report_id));
   const date=String(report?.report_date||"");if(!date)return;
-  const amount=(x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*(num(x.rate)||groupRate(x.product_id));
+  const amount=(x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*(num(x.rate)||groupRate(x.product_id,date));
   byDate[date]=(byDate[date]||0)+amount;
  });
  const days=Object.entries(byDate).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -950,12 +956,13 @@ function renderGroupMonthly(){
  $("groupMonthlyRows").innerHTML=`<div class="stat">MONTHLY TOTAL SALES<b>${money(total)}</b></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Date-wise Sales</th></tr></thead><tbody>${days.map(([date,amount])=>`<tr><td>${esc(date)}</td><td>${money(amount)}</td></tr>`).join("")||"<tr><td colspan=2>No sales records for this month.</td></tr>"}<tr><th>MONTH TOTAL</th><th>${money(total)}</th></tr></tbody></table></div>`;
 }
 function openProductAdmin(){
- page("Product Management",`<div class="panel"><h3>Add Product</h3><label>Product Name</label><input id="pName"><label>Group</label><select id="pGroup">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><div class="grid2"><div><label>Opening Stock</label><input id="pStock" type="number" min="0" value="0"></div><div><label>Rate</label><input id="pRate" type="number" min="0" step=".01" value="0"></div></div><label>Unit</label><input id="pUnit" value="pcs"><button onclick="addProduct()">Save Product</button></div><div class="panel"><div class="toolbar"><input id="pSearch" placeholder="Search product" oninput="renderProductAdmin()"><select id="pFilter" onchange="renderProductAdmin()"><option value="all">All Groups</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div><div id="productAdminRows"></div></div>`);
+ page("Product Management",`<div class="panel"><h3>Add Product</h3><label>Product Name</label><input id="pName"><label>Group</label><select id="pGroup">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><div class="grid2"><div><label>Opening Stock</label><input id="pStock" type="number" min="0" value="0"></div><div><label>Rate</label><input id="pRate" type="number" min="0" step=".01" value="0"></div></div><label>Unit</label><input id="pUnit" value="pcs"><button onclick="addProduct()">Save Product</button></div><div class="panel"><p class="muted">To change a product rate, set its effective date. Past sales rows with saved rate and amount remain unchanged. Legacy daily records without saved rates use the price history for their transaction date.</p><div class="toolbar"><input id="pSearch" placeholder="Search product" oninput="renderProductAdmin()"><select id="pFilter" onchange="renderProductAdmin()"><option value="all">All Groups</option>${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select></div><div id="productAdminRows"></div></div>`);
  renderProductAdmin();
 }
-function renderProductAdmin(){const q=($("pSearch")?.value||"").toLowerCase(),f=$("pFilter")?.value||"all";const rows=products.filter(p=>(p.product_name||"").toLowerCase().includes(q)&&(f==="all"||String(p.group_id)===f));$("productAdminRows").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Product</th><th>Group</th><th>Stock</th><th>Rate</th><th>Save</th><th>Archive</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.product_name)}</td><td>${esc(groupName(p.group_id))}</td><td><input id="ps${p.id}" type="number" min="0" value="${num(p.stock)}"></td><td><input id="pr${p.id}" type="number" min="0" step=".01" value="${num(p.rate)}"></td><td><button onclick="saveProduct(${p.id})">Save</button></td><td><button class="danger" onclick="archiveProduct(${p.id})">Archive</button></td></tr>`).join("")}</tbody></table></div>`;}
-async function addProduct(){const product_name=$("pName").value.trim(),group_id=num($("pGroup").value),stock=num($("pStock").value),rate=num($("pRate").value),unit=$("pUnit").value.trim()||"pcs";if(!product_name||!group_id||stock<0||rate<0)return alert("Check product details.");const r=await db.from("products").insert({product_name,group_id,stock,rate,unit,is_active:true});if(r.error)return alert(r.error.message);await refreshAll();openProductAdmin();}
-async function saveProduct(id){const stock=num($("ps"+id).value),rate=num($("pr"+id).value);if(stock<0||rate<0)return alert("Invalid value.");const r=await db.from("products").update({stock,rate}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openProductAdmin();}
+function renderProductAdmin(){const q=($("pSearch")?.value||"").toLowerCase(),f=$("pFilter")?.value||"all";const rows=products.filter(p=>(p.product_name||"").toLowerCase().includes(q)&&(f==="all"||String(p.group_id)===f));$("productAdminRows").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Product</th><th>Group</th><th>Stock</th><th>Rate</th><th>Effective Date</th><th>Save</th><th>History</th><th>Archive</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${esc(p.product_name)}</td><td>${esc(groupName(p.group_id))}</td><td><input id="ps${p.id}" type="number" min="0" value="${num(p.stock)}"></td><td><input id="pr${p.id}" type="number" min="0" step=".01" value="${num(p.rate)}"></td><td><input id="pd${p.id}" type="date" value="${today()}"></td><td><button onclick="saveProduct(${p.id})">Save</button></td><td><button class="light" onclick="viewProductPriceHistory(${p.id})">View</button></td><td><button class="danger" onclick="archiveProduct(${p.id})">Archive</button></td></tr>`).join("")}</tbody></table></div>`;}
+function viewProductPriceHistory(id){const p=products.find(x=>String(x.id)===String(id));if(!p)return;const rows=productPriceHistory.filter(x=>String(x.product_id)===String(id)).sort((a,b)=>String(b.effective_date).localeCompare(String(a.effective_date)));page("Product Price History",`<div class="panel"><div class="topline"><h3>${esc(p.product_name)}</h3><button class="light" onclick="openProductAdmin()">Back to Products</button></div><div class="tablewrap"><table><thead><tr><th>Effective Date</th><th>Rate</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.effective_date)}</td><td>${money(x.rate)}</td></tr>`).join("")||"<tr><td colspan=2>No price history found. Run the SQL migration and refresh.</td></tr>"}</tbody></table></div></div>`);}
+async function addProduct(){const product_name=$("pName").value.trim(),group_id=num($("pGroup").value),stock=num($("pStock").value),rate=num($("pRate").value),unit=$("pUnit").value.trim()||"pcs";if(!product_name||!group_id||stock<0||rate<0)return alert("Check product details.");const r=await db.from("products").insert({product_name,group_id,stock,rate,unit,is_active:true}).select("*").single();if(r.error)return alert(r.error.message);const h=await db.from("product_price_history").upsert({product_id:String(r.data.id),rate,effective_date:today()},{onConflict:"product_id,effective_date"});if(h.error)return alert("Product saved, but initial price history could not be saved. Run the supplied SQL migration, then retry history setup: "+h.error.message);await refreshAll();openProductAdmin();}
+async function saveProduct(id){const stock=num($("ps"+id).value),rate=num($("pr"+id).value),effective_date=$("pd"+id).value,old=products.find(x=>String(x.id)===String(id));if(stock<0||rate<0||!effective_date)return alert("Invalid stock, rate or effective date.");const h=await db.from("product_price_history").upsert({product_id:String(id),rate,effective_date},{onConflict:"product_id,effective_date"});if(h.error)return alert("Price history was not saved. Run the supplied SQL migration first: "+h.error.message);const latest=productPriceHistory.filter(x=>String(x.product_id)===String(id)&&String(x.effective_date)<=today()&&String(x.effective_date)!==effective_date).concat([{product_id:String(id),rate,effective_date}]).filter(x=>String(x.effective_date)<=today()).sort((a,b)=>String(b.effective_date).localeCompare(String(a.effective_date)))[0];const patch={stock};if(latest)patch.rate=num(latest.rate);const r=await db.from("products").update(patch).eq("id",id);if(r.error)return alert("Price history saved, but product update failed: "+r.error.message);await refreshAll();openProductAdmin();}
 async function archiveProduct(id){if(!confirm("Archive this product? It will be hidden but its history remains."))return;const r=await db.from("products").update({is_active:false}).eq("id",id);if(r.error)return alert(r.error.message);await refreshAll();openProductAdmin();}
 function openStockEntry(){
  page("Stock Entry",`<div class="panel"><h3>Stock In / Stock Out</h3><label>Group</label><select id="sGroup" onchange="stockProductOptions()">${groups.map(g=>`<option value="${g.id}">${esc(g.group_name)}</option>`).join("")}</select><label>Product</label><select id="sProduct"></select><div class="grid2"><div><label>Movement</label><select id="sType"><option value="stock_in">Stock In</option><option value="stock_out">Stock Out</option></select></div><div><label>Quantity</label><input id="sQty" type="number" min=".01" step=".01"></div></div><div class="grid2"><div><label>Rate</label><input id="sRate" type="number" min="0" step=".01" value="0"></div><div><label>Date</label><input id="sDate" type="date" value="${today()}"></div></div><label>Notes</label><textarea id="sNotes"></textarea><button onclick="saveStockMovement()">Save Stock Movement</button><p id="stockMsg" class="msg"></p></div>
@@ -1088,13 +1095,13 @@ async function scanHandwrittenSalesEntry(input){
    if(!nums.length){unmatched.push(p.product_name+" (quantity not clear)");continue;}
    const out=nums[0],ret=nums.length>1?nums[1]:0;
    if(ret>out){unmatched.push(p.product_name+" (return is greater than out)");continue;}
-   const existing=matched.find(x=>String(x.product_id)===String(p.id));
-   if(existing){existing.out+=out;existing.ret+=ret;}else matched.push({product_id:p.id,product_name:p.product_name,group_name:groupName(p.group_id),out,ret,rate:num(p.rate),sales:out-ret});
+   const existing=matched.find(x=>String(x.product_id)===String(p.id)&&true);
+   if(existing){existing.out+=out;existing.ret+=ret;}else matched.push({product_id:p.id,product_name:p.product_name,group_name:groupName(p.group_id),out,ret,rate:groupRate(p.id,today()),sales:out-ret});
   }
   if(!matched.length){if(status)status.textContent="No product rows could be matched. Please use a clearer photo or enter the products manually.";return;}
   for(const item of matched){
    const row={key:"scan_"+Date.now()+"_"+String(item.product_id),type:"REPORT",sr_member_id:selectedSrId,sr_member_name:srProductName(selectedSrId),member_ids:[],member_id:null,member_name:srProductName(selectedSrId),product_id:item.product_id,product_name:item.product_name,group_name:item.group_name,out:item.out,ret:item.ret,sales:item.sales,rate:item.rate,amount:item.sales*item.rate,damage:0,damageRate:0,damageAmount:0};
-   const at=salesPreviewRows.findIndex(x=>String(x.product_id)===String(item.product_id));
+   const at=salesPreviewRows.findIndex(x=>String(x.product_id)===String(item.product_id)&&String(x.sr_member_id||"")===String(selectedSrId));
    if(at>=0){const old=salesPreviewRows[at];salesPreviewRows[at]={...old,...row,key:old.key,out:num(old.out)+item.out,ret:num(old.ret)+item.ret,sales:Math.max(0,num(old.out)+item.out-num(old.ret)-item.ret),amount:Math.max(0,num(old.out)+item.out-num(old.ret)-item.ret)*num(old.rate)};}
    else salesPreviewRows.push(row);
   }
@@ -1421,8 +1428,8 @@ function renderSRYesterdaySales(memberId){
 function openSRTodayDelivery(memberId){
  const m=members.find(x=>String(x.id)===String(memberId));if(!m)return;
  const rows=daily.filter(x=>String(x.member_id)===String(memberId)&&x.record_date===today()&&num(x.delivery_out)>0);
- const total=rows.reduce((sum,x)=>sum+num(x.delivery_out)*num(products.find(p=>String(p.id)===String(x.product_id))?.rate),0);
- const body=rows.map(x=>{const product=products.find(p=>String(p.id)===String(x.product_id));const rate=num(product?.rate);return `<tr><td>${esc(product?.product_name||"Product")}</td><td>${num(x.delivery_out)}</td><td>${money(rate)}</td><td>${money(num(x.delivery_out)*rate)}</td></tr>`;}).join("");
+ const total=rows.reduce((sum,x)=>sum+num(x.delivery_out)*groupRate(x.product_id,x.record_date),0);
+ const body=rows.map(x=>{const product=products.find(p=>String(p.id)===String(x.product_id));const rate=groupRate(x.product_id,x.record_date);return `<tr><td>${esc(product?.product_name||"Product")}</td><td>${num(x.delivery_out)}</td><td>${money(rate)}</td><td>${money(num(x.delivery_out)*rate)}</td></tr>`;}).join("");
  page("Today's Delivery",`<div class="topline"><button class="light" onclick="goBack()">Back</button><h2 style="margin:0">${esc(m.member_name)}</h2></div><div class="panel"><div class="stat">TODAY DELIVERY TOTAL<b>${money(total)}</b></div><div class="tablewrap"><table><thead><tr><th>Product Name</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${body||'<tr><td colspan="4">No delivery records found.</td></tr>'}</tbody></table></div></div>`);
 }
 function openSRMonthlySales(memberId,month){
@@ -1438,7 +1445,7 @@ function renderSRMonthlySales(memberId){
  const byDate={};
  [...reportDateById.keys()].flatMap(reportId=>srItemsForMember(reportId,memberId)).filter(x=>num(x.sales_qty)>0).forEach(x=>{
   const date=reportDateById.get(String(x.report_id));
-  const amount=(x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
+  const amount=(x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*groupRate(x.product_id,deliveryReports.find(r=>String(r.id)===String(x.report_id))?.report_date||today());
   byDate[date]=(byDate[date]||0)+amount;
  });
  const days=Object.entries(byDate).sort((a,b)=>a[0].localeCompare(b[0]));
@@ -1456,7 +1463,7 @@ function openMember(id){
  if(!activeMember){page("Member Dashboard",`<div class="panel">Member information not found. <button onclick="openTeam('SR')">Back</button></div>`);return;}
  const isDSR=String(activeMember.member_type||"").trim().toUpperCase()==="DSR";
  const rows=daily.filter(x=>String(x.member_id)===String(id));
- const rateFor=x=>num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
+ const rateFor=x=>groupRate(x.product_id,x.record_date);
  const due=rows.reduce((s,x)=>s+num(x.sales_qty)*rateFor(x)-num(x.cash_received),0);
  const todayDelivery=rows.filter(x=>x.record_date===today()).reduce((s,x)=>s+num(x.delivery_out),0);
  const month=today().slice(0,7);
@@ -1517,7 +1524,7 @@ function openMember(id){
  // SR dashboard monthly sales must match the Monthly Sales details calculation.
  const srMonthReports=deliveryReports.filter(r=>String(r.report_date||"").startsWith(month));
  monthlySales=srMonthReports.flatMap(r=>srItemsForMember(r.id,id)).filter(x=>num(x.sales_qty)>0).reduce((sum,x)=>{
-  const amount=(x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*num(products.find(p=>String(p.id)===String(x.product_id))?.rate);
+  const amount=(x.amount!==undefined&&x.amount!==null)?num(x.amount):num(x.sales_qty)*groupRate(x.product_id,deliveryReports.find(r=>String(r.id)===String(x.report_id))?.report_date||today());
   return sum+amount;
  },0);
 
@@ -1525,7 +1532,7 @@ function openMember(id){
  const yesterdayReportRows=deliveryReports.filter(r=>String(r.report_date)===yesterday);
  const yesterdaySales=yesterdayReportRows.flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.amount),0);
  const todayDeliveryReports=deliveryReports.filter(r=>String(r.report_date)===today());
- const todayDeliveryOutAmount=todayDeliveryReports.flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.delivery_out)*(num(x.rate)||num(products.find(p=>String(p.id)===String(x.product_id))?.rate)),0);
+ const todayDeliveryOutAmount=todayDeliveryReports.flatMap(r=>srItemsForMember(r.id,id)).reduce((sum,x)=>sum+num(x.delivery_out)*(num(x.rate)||groupRate(x.product_id,today())),0);
  const manual=srManualEntries.filter(x=>String(x.member_id)===String(id));
  const manualDue=manual.reduce((sum,x)=>sum+num(x.new_due)-num(x.cash_received)-num(x.item_return),0);
  const memberDeliveryDueRows=deliveryReportDueAllocations.filter(x=>String(x.member_id)===String(id)&&String(x.member_type||"").toUpperCase()==="SR");
@@ -1753,9 +1760,9 @@ async function openPrivateFolder(key){
 function privatePayload(row){return row.data&&typeof row.data==="object"?row.data:{"Details":""};}
 function renderPrivateMonthlySummary(month){
  const rows=daily.filter(x=>String(x.record_date||"").startsWith(month)).map(x=>({...x,product:products.find(p=>String(p.id)===String(x.product_id))}));
- const sales=rows.reduce((sum,x)=>sum+num(x.sales_qty)*num(x.product?.rate),0);
+ const sales=rows.reduce((sum,x)=>sum+num(x.sales_qty)*groupRate(x.product_id,x.record_date),0);
  const cash=rows.reduce((sum,x)=>sum+num(x.cash_received),0);
- const byDate=new Map();rows.forEach(x=>{const d=x.record_date||"";const v=byDate.get(d)||{date:d,sales:0,cash:0};v.sales+=num(x.sales_qty)*num(x.product?.rate);v.cash+=num(x.cash_received);byDate.set(d,v);});
+ const byDate=new Map();rows.forEach(x=>{const d=x.record_date||"";const v=byDate.get(d)||{date:d,sales:0,cash:0};v.sales+=num(x.sales_qty)*groupRate(x.product_id,x.record_date);v.cash+=num(x.cash_received);byDate.set(d,v);});
  const detail=[...byDate.values()].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${esc(x.date)}</td><td>${money(x.sales)}</td><td>${money(x.cash)}</td></tr>`).join("");
  page("Monthly Summary",`<div class="panel"><p class="muted">Automatically calculated from the website's saved Daily Sales Entry records. This page is read-only.</p><label>Select Month</label><input type="month" value="${esc(month)}" onchange="renderPrivateMonthlySummary(this.value)"><div class="stats"><div class="stat">Monthly Sales<b>${money(sales)}</b></div><div class="stat">Cash Received<b>${money(cash)}</b></div><div class="stat">Sales Entries<b>${rows.length}</b></div></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Sales Amount</th><th>Cash Received</th></tr></thead><tbody>${detail||'<tr><td colspan="3">No sales records for this month.</td></tr>'}</tbody><tfoot><tr><th>Total</th><th>${money(sales)}</th><th>${money(cash)}</th></tr></tfoot></table></div></div>`);
 }
