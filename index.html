@@ -323,7 +323,7 @@ function renderHome(){
  const cards=owner()?[
   ...groupCards,
   ["SR","team","SR"],["DSR","team","DSR"]
- ]:[...[ ["TODAY'S DELIVERY REPORT","todayDeliveryReport",null] ],...groupCards,...(mineForHome?[[mineForHome.member_name,"member",mineForHome]]:[])];
+ ]:[...[ ["TODAY'S DELIVERY REPORT","todayDeliveryReport",null] ],...groupCards,...(mineForHome?[[mineForHome.member_name,"member",mineForHome]]:[]),...(profile?.role==="sr"?[["SHOP DUE ACCOUNT","shopCredit",null]]:[])];
  if(owner()){
   cards.unshift(["TODAY'S DELIVERY REPORT","todayDeliveryReport",null]);
   cards.push(["Cash","cash",null],["Owner Private Folder","private",null],["Manage Products","products",null],["Manage Team","teamManage",null],["Daily Sales Entry","sales",null],["Stock In / Adjustment","stock",null],["Reports","reports",null],["Damage Return","damageReturn",null]);
@@ -331,10 +331,11 @@ function renderHome(){
  $("homeCards").innerHTML=cards.map(c=>{const photo=c[1]==="group"?groupPhotoFor(c[2]?.group_name||c[0]):"";return `<div class="card ${c[1]==="group"?"group-card ":""}${c[1]==="todayDeliveryReport"&&owner()?"delivery-report-card":""}" onclick="${c[1]==="todayDeliveryReport"?"openDeliveryTeamList()":`openCard('${c[1]}',${c[2]?.id??'null'},'${c[0]}')`}">${photo?`<img class="group-photo" src="${photo}" alt="${esc(c[0])}" loading="lazy" onerror="this.style.display='none'">`:""}<h3>${esc(c[0])}</h3>${c[1]==="group"?`<p>${!owner()&&!srOwnsGroup(c[2])?"Floor Stock":"Stock - Damage - Sales - History"}</p>`:c[1]==="todayDeliveryReport"?`<p>Open Van 1 - Van 2 - Others</p>`:`<p>Open ${esc(c[0])}</p>`}</div>`;}).join("");
 }
 function openCard(type,id,name){
- if(!owner()&&!( ["todayDeliveryReport","group","team","member"].includes(type)))return alert("This section is not available for SR accounts.");
+ if(!owner()&&!( ["todayDeliveryReport","group","team","member","shopCredit"].includes(type)))return alert("This section is not available for SR accounts.");
  if(type==="todayDeliveryReport"){openDeliveryTeamList();return;}
  if(type==="group"){activeGroup=groups.find(g=>String(g.id)===String(id));openGroup();return;}
  if(type==="member"){openMember(id);return;}
+ if(type==="shopCredit"){openSrShopCredit();return;}
  if(type==="team"){openTeam(name);return;}
  if(type==="products"){openProductAdmin();return;}
  if(type==="teamManage"){openTeamAdmin();return;}
@@ -345,6 +346,67 @@ function openCard(type,id,name){
  if(type==="reports"){openReports();return;}
  if(type==="damageReturn"){openDamageReturnFolder();return;}
 }
+
+// SR-only shop due accounts. All records are scoped to the authenticated SR user.
+let srShopCreditAccounts=[];
+let activeShopCreditId=null;
+function requireSrShopCredit(){if(profile?.role!=="sr"||!user?.id){alert("This section is available only for SR accounts.");return false;}return true;}
+async function loadSrShopCreditAccounts(){
+ if(!requireSrShopCredit())return [];
+ const r=await db.from("sr_shop_credit_accounts").select("*").eq("sr_user_id",user.id).order("created_at",{ascending:false});
+ if(r.error)throw r.error;srShopCreditAccounts=r.data||[];return srShopCreditAccounts;
+}
+function shopCreditBalance(account){return num(account.total_due)-(account.payments||[]).reduce((sum,x)=>sum+num(x.amount),0);}
+async function openSrShopCredit(){
+ if(!requireSrShopCredit())return;
+ try{
+  const accounts=await loadSrShopCreditAccounts();
+  const ids=accounts.map(x=>x.id);
+  let payments=[];
+  if(ids.length){const pr=await db.from("sr_shop_credit_payments").select("*").in("account_id",ids).order("payment_date",{ascending:false});if(pr.error)throw pr.error;payments=pr.data||[];}
+  accounts.forEach(a=>a.payments=payments.filter(x=>String(x.account_id)===String(a.id)));
+  const totalDue=accounts.reduce((sum,a)=>sum+num(a.total_due),0);
+  const totalPaid=payments.reduce((sum,x)=>sum+num(x.amount),0);
+  const totalBalance=totalDue-totalPaid;
+  const rows=accounts.map(a=>`<tr><td>${esc(a.shop_name)}</td><td>${esc(a.phone||"-")}</td><td>${money(a.total_due)}</td><td>${money(a.payments.reduce((n,x)=>n+num(x.amount),0))}</td><td><b>${money(shopCreditBalance(a))}</b></td><td>${esc(a.expected_payment_date||"-")}</td><td><button class="light" onclick="openSrShopCreditDetails('${a.id}')">Details</button></td></tr>`).join("");
+  page("SHOP DUE ACCOUNT",`<div class="summary-grid"><div class="stat">TOTAL DUE<b>${money(totalDue)}</b></div><div class="stat">TOTAL RECEIVED<b>${money(totalPaid)}</b></div><div class="stat">CURRENT BALANCE<b>${money(totalBalance)}</b></div></div><div class="panel"><h3>ADD SHOP DUE</h3><div class="entry-meta-grid"><div><label>Shop Name</label><input id="shopCreditName" placeholder="Enter shop name"></div><div><label>Shop Phone Number</label><input id="shopCreditPhone" type="tel" placeholder="Enter phone number"></div><div><label>Due Date</label><input id="shopCreditDueDate" type="date" value="${today()}"></div><div><label>Expected Payment Date</label><input id="shopCreditExpectedDate" type="date"></div><div><label>Total Due Amount</label><input id="shopCreditAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div></div><label>Note (Optional)</label><textarea id="shopCreditNote" placeholder="Write a note"></textarea><button onclick="saveSrShopCredit()">Save Shop Due</button><p id="shopCreditMessage" class="msg"></p></div><div class="panel"><h3>SHOP DUE LIST</h3><div class="tablewrap"><table><thead><tr><th>Shop Name</th><th>Phone</th><th>Total Due</th><th>Received</th><th>Balance</th><th>Expected Date</th><th>Action</th></tr></thead><tbody>${rows||`<tr><td colspan="7">No shop due records found.</td></tr>`}</tbody></table></div></div>`);
+ }catch(e){page("SHOP DUE ACCOUNT",`<div class="panel"><p class="msg error">Could not load shop due accounts: ${esc(e.message)}</p></div>`);}
+}
+async function saveSrShopCredit(){
+ if(!requireSrShopCredit())return;
+ const shop_name=$("shopCreditName")?.value.trim(),phone=$("shopCreditPhone")?.value.trim()||null,due_date=$("shopCreditDueDate")?.value,expected_payment_date=$("shopCreditExpectedDate")?.value||null,total_due=num($("shopCreditAmount")?.value),note=$("shopCreditNote")?.value.trim()||null;
+ if(!shop_name||!due_date||total_due<=0){msg("shopCreditMessage","Enter shop name, due date, and a valid due amount.",true);return;}
+ const b=document.querySelector('#pageBody button[onclick="saveSrShopCredit()"]');if(b)b.disabled=true;
+ try{const r=await db.from("sr_shop_credit_accounts").insert({sr_user_id:user.id,shop_name,phone,due_date,expected_payment_date,total_due,note}).select("*").single();if(r.error)throw r.error;await openSrShopCredit();}catch(e){msg("shopCreditMessage",e.message,true);if(b)b.disabled=false;}
+}
+async function openSrShopCreditDetails(id){
+ if(!requireSrShopCredit())return;
+ try{
+  const r=await db.from("sr_shop_credit_accounts").select("*").eq("id",id).eq("sr_user_id",user.id).single();if(r.error)throw r.error;const a=r.data;activeShopCreditId=a.id;
+  const pr=await db.from("sr_shop_credit_payments").select("*").eq("account_id",a.id).order("payment_date",{ascending:false});if(pr.error)throw pr.error;const payments=pr.data||[];const paid=payments.reduce((n,x)=>n+num(x.amount),0);const balance=num(a.total_due)-paid;
+  const history=payments.map(x=>`<tr><td>${esc(x.payment_date)}</td><td>${money(x.amount)}</td><td>${money(Math.max(0,balanceAtPayment(a,payments,x.id)))}</td><td>${esc(x.note||"-")}</td><td><button class="light" onclick="editSrShopCreditPayment('${x.id}')">Edit</button> <button class="secondary" onclick="deleteSrShopCreditPayment('${x.id}')">Delete</button></td></tr>`).join("");
+  page("SHOP DUE DETAILS",`<div class="panel"><h3>${esc(a.shop_name)}</h3><table><tbody><tr><th>Shop Phone Number</th><td>${esc(a.phone||"-")}</td></tr><tr><th>Due Date</th><td>${esc(a.due_date)}</td></tr><tr><th>Expected Payment Date</th><td>${esc(a.expected_payment_date||"-")}</td></tr><tr><th>Total Due</th><td>${money(a.total_due)}</td></tr><tr><th>Total Received</th><td>${money(paid)}</td></tr><tr><th>Current Balance</th><td><b>${money(balance)}</b></td></tr><tr><th>Note</th><td>${esc(a.note||"-")}</td></tr></tbody></table><div class="actions"><button class="light" onclick="editSrShopCredit('${a.id}')">Edit Shop</button><button class="secondary" onclick="deleteSrShopCredit('${a.id}')">Delete Shop</button></div></div><div class="panel"><h3>ADD PAYMENT</h3><div class="entry-meta-grid"><div><label>Payment Date</label><input id="shopPaymentDate" type="date" value="${today()}"></div><div><label>Received Amount</label><input id="shopPaymentAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></div></div><label>Note (Optional)</label><input id="shopPaymentNote" placeholder="Payment note"><button onclick="saveSrShopCreditPayment('${a.id}')">Save Payment</button><p id="shopPaymentMessage" class="msg"></p></div><div class="panel"><h3>PAYMENT HISTORY</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Received</th><th>Remaining Balance</th><th>Note</th><th>Action</th></tr></thead><tbody>${history||`<tr><td colspan="5">No payments recorded.</td></tr>`}</tbody></table></div></div>`);
+ }catch(e){page("SHOP DUE DETAILS",`<div class="panel"><p class="msg error">Could not load shop details: ${esc(e.message)}</p></div>`);}
+}
+function balanceAtPayment(a,payments,id){const sorted=[...payments].sort((x,y)=>String(x.payment_date).localeCompare(String(y.payment_date)));let paid=0;for(const x of sorted){paid+=num(x.amount);if(String(x.id)===String(id))return num(a.total_due)-paid;}return num(a.total_due);}
+async function saveSrShopCreditPayment(id){
+ if(!requireSrShopCredit())return;const payment_date=$("shopPaymentDate")?.value,amount=num($("shopPaymentAmount")?.value),note=$("shopPaymentNote")?.value.trim()||null;
+ if(!payment_date||amount<=0){msg("shopPaymentMessage","Enter a valid payment date and amount.",true);return;}
+ try{const ar=await db.from("sr_shop_credit_accounts").select("total_due").eq("id",id).eq("sr_user_id",user.id).single();if(ar.error)throw ar.error;const pr=await db.from("sr_shop_credit_payments").select("amount").eq("account_id",id);if(pr.error)throw pr.error;const remaining=num(ar.data.total_due)-(pr.data||[]).reduce((sum,x)=>sum+num(x.amount),0);if(amount>remaining){msg("shopPaymentMessage","Payment cannot be greater than the remaining balance.",true);return;}const r=await db.from("sr_shop_credit_payments").insert({account_id:id,payment_date,amount,note}).select("*").single();if(r.error)throw r.error;await openSrShopCreditDetails(id);}catch(e){msg("shopPaymentMessage",e.message,true);}
+}
+async function editSrShopCreditPayment(id){
+ if(!requireSrShopCredit())return;const q=await db.from("sr_shop_credit_payments").select("*").eq("id",id).single();if(q.error)return alert(q.error.message);const x=q.data;
+ const date=prompt("Payment Date (YYYY-MM-DD)",x.payment_date);if(date===null)return;const amount=Number(prompt("Received Amount",String(x.amount)));if(!Number.isFinite(amount)||amount<=0)return alert("Enter a valid amount.");const note=prompt("Note",x.note||"");if(note===null)return;
+ const r=await db.from("sr_shop_credit_payments").update({payment_date:date,amount,note:note.trim()||null}).eq("id",id);if(r.error)return alert(r.error.message);await openSrShopCreditDetails(activeShopCreditId);
+}
+async function deleteSrShopCreditPayment(id){if(!requireSrShopCredit()||!confirm("Delete this payment record?"))return;const r=await db.from("sr_shop_credit_payments").delete().eq("id",id);if(r.error)return alert(r.error.message);await openSrShopCreditDetails(activeShopCreditId);}
+async function editSrShopCredit(id){
+ if(!requireSrShopCredit())return;const q=await db.from("sr_shop_credit_accounts").select("*").eq("id",id).eq("sr_user_id",user.id).single();if(q.error)return alert(q.error.message);const a=q.data;
+ const name=prompt("Shop Name",a.shop_name);if(name===null)return;const phone=prompt("Shop Phone Number",a.phone||"");if(phone===null)return;const dueDate=prompt("Due Date (YYYY-MM-DD)",a.due_date);if(dueDate===null)return;const expected=prompt("Expected Payment Date (YYYY-MM-DD)",a.expected_payment_date||"");if(expected===null)return;const total=Number(prompt("Total Due Amount",String(a.total_due)));if(!Number.isFinite(total)||total<=0)return alert("Enter a valid due amount.");const paidResult=await db.from("sr_shop_credit_payments").select("amount").eq("account_id",id);if(paidResult.error)return alert(paidResult.error.message);const alreadyPaid=(paidResult.data||[]).reduce((sum,x)=>sum+num(x.amount),0);if(total<alreadyPaid)return alert("Total due cannot be less than the amount already received.");const note=prompt("Note",a.note||"");if(note===null)return;
+ const r=await db.from("sr_shop_credit_accounts").update({shop_name:name.trim(),phone:phone.trim()||null,due_date:dueDate,expected_payment_date:expected||null,total_due:total,note:note.trim()||null}).eq("id",id).eq("sr_user_id",user.id);if(r.error)return alert(r.error.message);await openSrShopCreditDetails(id);
+}
+async function deleteSrShopCredit(id){if(!requireSrShopCredit()||!confirm("Delete this shop and all its payment history? This cannot be undone."))return;const r=await db.from("sr_shop_credit_accounts").delete().eq("id",id).eq("sr_user_id",user.id);if(r.error)return alert(r.error.message);await openSrShopCredit();}
+
 function openDeliveryTeamList(){
  // Reset to the browser's local date whenever Today's Delivery Report is opened.
  // The date picker can still be changed to view any previous date.
