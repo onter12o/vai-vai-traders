@@ -98,13 +98,13 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 
 <main id="app" class="wrap hidden">
 <div id="homePage">
-<div class="topline"><div><h2 id="welcome">Dashboard</h2><p id="roleText" class="muted"></p></div><button class="light refresh-data-btn" type="button" onclick="refreshData()">â†» Refresh Data</button></div>
+<div class="topline"><div><h2 id="welcome">Dashboard</h2><p id="roleText" class="muted"></p></div><button class="light refresh-data-btn" type="button" onclick="refreshData()">&#8635; Refresh Data</button></div>
 <div id="stats" class="grid3"></div>
 <div id="homeCards" class="cards"></div>
 </div>
 
 <div id="contentPage" class="hidden">
-<div class="topline"><div><button class="secondary" onclick="goBack()"><svg class="back-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button><button class="light home-nav-btn" style="margin-left:6px" type="button" aria-label="Home" onclick="goHome()"><svg class="home-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6.2h-5V21h-6a.5.5 0 0 1-.5-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span></button><button class="light refresh-data-btn" style="margin-left:6px" type="button" onclick="refreshData()" aria-label="Refresh Data">â†» Refresh</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
+<div class="topline"><div><button class="secondary" onclick="goBack()"><svg class="back-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button><button class="light home-nav-btn" style="margin-left:6px" type="button" aria-label="Home" onclick="goHome()"><svg class="home-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6.2h-5V21h-6a.5.5 0 0 1-.5-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span></button><button class="light refresh-data-btn" style="margin-left:6px" type="button" onclick="refreshData()" aria-label="Refresh Data">\u21BB Refresh</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
 <div id="pageBody"></div>
 </div>
 </main>
@@ -168,7 +168,7 @@ function addHomeBesideBackButtons(root){
    home.type="button";home.className="light";home.style.marginLeft="6px";
    home.classList.add("home-nav-btn");home.setAttribute("aria-label","Home");home.innerHTML='<svg class="home-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6.2h-5V21h-6a.5.5 0 0 1-.5-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span>';home.onclick=goHome;
    btn.insertAdjacentElement("afterend",home);
-   const refresh=document.createElement("button");refresh.type="button";refresh.className="light refresh-data-btn";refresh.style.marginLeft="6px";refresh.setAttribute("aria-label","Refresh Data");refresh.textContent="â†» Refresh";refresh.onclick=refreshData;
+   const refresh=document.createElement("button");refresh.type="button";refresh.className="light refresh-data-btn";refresh.style.marginLeft="6px";refresh.setAttribute("aria-label","Refresh Data");refresh.textContent="\u21BB Refresh";refresh.onclick=refreshData;
    home.insertAdjacentElement("afterend",refresh);
   }
  });
@@ -284,7 +284,7 @@ async function refreshData(){
   // Keep the user on the page they refreshed. refreshAll updates the shared
   // application data and the dashboard without navigating away from details.
  }finally{
-  buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||"â†» Refresh";delete b.dataset.oldText;});
+  buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||"\u21BB Refresh";delete b.dataset.oldText;});
  }
 }
 
@@ -1615,7 +1615,7 @@ async function archiveTeamGroup(id){
 }
 function renderMemberAdmin(){
  const rows=[...members].sort((a,b)=>String(a.member_type).localeCompare(String(b.member_type))||String(a.member_name).localeCompare(String(b.member_name)));
- $("memberAdmin").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Group</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows.map(m=>`<tr><td>${esc(m.member_name)}</td><td>${String(m.member_type).toUpperCase()==="VAN"?"Van":esc(m.member_type)}</td><td>${m.member_type==="VAN"?"â€”":esc(m.group_id?groupName(m.group_id):"None")}</td><td>${m.is_active===false?"Archived":"Active"}</td><td>${m.is_active===false?`<button class="light" onclick="restoreMember(${m.id})">Restore</button>`:`<button class="light" onclick="editMember(${m.id})">Edit</button> <button class="danger" onclick="archiveMember(${m.id})">Archive</button>`}</td></tr>`).join("")}</tbody></table></div>`;
+ $("memberAdmin").innerHTML=`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Group</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows.map(m=>`<tr><td>${esc(m.member_name)}</td><td>${String(m.member_type).toUpperCase()==="VAN"?"Van":esc(m.member_type)}</td><td>${m.member_type==="VAN"?"\u2014":esc(m.group_id?groupName(m.group_id):"None")}</td><td>${m.is_active===false?"Archived":"Active"}</td><td>${m.is_active===false?`<button class="light" onclick="restoreMember(${m.id})">Restore</button>`:`<button class="light" onclick="editMember(${m.id})">Edit</button> <button class="danger" onclick="archiveMember(${m.id})">Archive</button>`}</td></tr>`).join("")}</tbody></table></div>`;
 }
 async function addMember(){
  const member_name=$("mName").value.trim(),member_type=$("mType").value,group_id=member_type==="VAN"?null:($("mGroup").value?num($("mGroup").value):null);
@@ -1752,7 +1752,7 @@ function renderPrivateMonthlySummary(month){
  page("Monthly Summary",`<div class="panel"><p class="muted">Automatically calculated from the website's saved Daily Sales Entry records. This page is read-only.</p><label>Select Month</label><input type="month" value="${esc(month)}" onchange="renderPrivateMonthlySummary(this.value)"><div class="stats"><div class="stat">Monthly Sales<b>${money(sales)}</b></div><div class="stat">Cash Received<b>${money(cash)}</b></div><div class="stat">Sales Entries<b>${rows.length}</b></div></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Sales Amount</th><th>Cash Received</th></tr></thead><tbody>${detail||'<tr><td colspan="3">No sales records for this month.</td></tr>'}</tbody><tfoot><tr><th>Total</th><th>${money(sales)}</th><th>${money(cash)}</th></tr></tfoot></table></div></div>`);
 }
 function renderPrivateFolder(def){
- const rows=privateFolderRecords.map(x=>{const d=privatePayload(x);const summary=def.fields.map(k=>d[k]).filter(Boolean).join(" Â· ");return `<tr><td>${esc(x.record_date||"")}</td><td>${esc(summary||"â€”")}</td><td>${def.amount?money(x.amount):"â€”"}</td><td><button class="small secondary" onclick="editPrivateRecord('${x.id}')">Edit</button> <button class="small danger" onclick="deletePrivateRecord('${x.id}')">Delete</button></td></tr>`}).join("");
+ const rows=privateFolderRecords.map(x=>{const d=privatePayload(x);const summary=def.fields.map(k=>d[k]).filter(Boolean).join(" \u00B7 ");return `<tr><td>${esc(x.record_date||"")}</td><td>${esc(summary||"\u2014")}</td><td>${def.amount?money(x.amount):"\u2014"}</td><td><button class="small secondary" onclick="editPrivateRecord('${x.id}')">Edit</button> <button class="small danger" onclick="deletePrivateRecord('${x.id}')">Delete</button></td></tr>`}).join("");
  page(def.name,`<div class="panel"><div class="actions" style="margin-top:12px"><button onclick="showPrivateForm()">+ Add New</button><input id="privateSearch" placeholder="Search records" oninput="filterPrivateRows()"></div><div class="tablewrap"><table id="privateRecordsTable"><thead><tr><th>Date</th><th>Details</th><th>Amount</th><th>Action</th></tr></thead><tbody>${rows||`<tr><td colspan="4">No records added yet.</td></tr>`}</tbody></table></div></div>`);
 }
 function showPrivateForm(id=null){
@@ -1839,8 +1839,8 @@ function renderReportsView(type,value){
    const vanSales=new Map(),groupSales=new Map();detailedRows.forEach(x=>{vanSales.set(x.van,(vanSales.get(x.van)||0)+x.amount);groupSales.set(x.group,(groupSales.get(x.group)||0)+x.amount);});
    body+=`<h3>SR Monthly Assigned Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Monthly Sales</th></tr></thead><tbody>${memberRows.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.type)}</td><td>${money(x.amount)}</td></tr>`).join("")||'<tr><td colspan="3">No assigned SR sales found for this month.</td></tr>'}</tbody></table></div>`;
    body+=`<p class="muted">DSR monthly product sales cannot be separated accurately because saved delivery items store SR assignment only. No DSR amount is estimated or duplicated.</p>`;
-   body+=`<h3>Van Monthly Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Van</th><th>Monthly Sales</th></tr></thead><tbody>${[...vanSales].sort((a,b)=>b[1]-a[1]).map(([name,amount])=>`<tr><td>${esc(name||"â€”")}</td><td>${money(amount)}</td></tr>`).join("")||'<tr><td colspan="2">No van sales found for this month.</td></tr>'}</tbody></table></div>`;
-   body+=`<h3>Group Monthly Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Group</th><th>Monthly Sales</th></tr></thead><tbody>${[...groupSales].sort((a,b)=>b[1]-a[1]).map(([name,amount])=>`<tr><td>${esc(name||"â€”")}</td><td>${money(amount)}</td></tr>`).join("")||'<tr><td colspan="2">No group sales found for this month.</td></tr>'}</tbody></table></div>`;
+   body+=`<h3>Van Monthly Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Van</th><th>Monthly Sales</th></tr></thead><tbody>${[...vanSales].sort((a,b)=>b[1]-a[1]).map(([name,amount])=>`<tr><td>${esc(name||"\u2014")}</td><td>${money(amount)}</td></tr>`).join("")||'<tr><td colspan="2">No van sales found for this month.</td></tr>'}</tbody></table></div>`;
+   body+=`<h3>Group Monthly Sales Summary</h3><div class="tablewrap"><table><thead><tr><th>Group</th><th>Monthly Sales</th></tr></thead><tbody>${[...groupSales].sort((a,b)=>b[1]-a[1]).map(([name,amount])=>`<tr><td>${esc(name||"\u2014")}</td><td>${money(amount)}</td></tr>`).join("")||'<tr><td colspan="2">No group sales found for this month.</td></tr>'}</tbody></table></div>`;
   }
   if(type==="daily"){
    body+=`<h3>Van Summary</h3><div class="tablewrap"><table><thead><tr><th>Van</th><th>Sales</th><th>Cash</th><th>Toll</th><th>Others</th></tr></thead><tbody>${allReports.map(r=>`<tr><td>${esc(r.van||"")}</td><td>${money(reportSales(reportItemsFor([r])))}</td><td>${money(r.cash_received)}</td><td>${money(r.toll)}</td><td>${money(r.others)}</td></tr>`).join("")||'<tr><td colspan="5">No records.</td></tr>'}</tbody></table></div>`;
