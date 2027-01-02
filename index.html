@@ -98,13 +98,13 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 
 <main id="app" class="wrap hidden">
 <div id="homePage">
-<div class="topline"><div><h2 id="welcome">Dashboard</h2><p id="roleText" class="muted"></p></div><button class="light" onclick="refreshAll()">Refresh Data</button></div>
+<div class="topline"><div><h2 id="welcome">Dashboard</h2><p id="roleText" class="muted"></p></div><button class="light refresh-data-btn" type="button" onclick="refreshData()">â†» Refresh Data</button></div>
 <div id="stats" class="grid3"></div>
 <div id="homeCards" class="cards"></div>
 </div>
 
 <div id="contentPage" class="hidden">
-<div class="topline"><div><button class="secondary" onclick="goBack()"><svg class="back-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button><button class="light home-nav-btn" style="margin-left:6px" type="button" aria-label="Home" onclick="goHome()"><svg class="home-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6.2h-5V21h-6a.5.5 0 0 1-.5-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span></button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
+<div class="topline"><div><button class="secondary" onclick="goBack()"><svg class="back-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7 7-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button><button class="light home-nav-btn" style="margin-left:6px" type="button" aria-label="Home" onclick="goHome()"><svg class="home-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6.2h-5V21h-6a.5.5 0 0 1-.5-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span></button><button class="light refresh-data-btn" style="margin-left:6px" type="button" onclick="refreshData()" aria-label="Refresh Data">â†» Refresh</button><h2 id="pageTitle" style="display:inline-block;margin-left:10px">Page</h2></div><span id="pageHint" class="muted"></span></div>
 <div id="pageBody"></div>
 </div>
 </main>
@@ -168,6 +168,8 @@ function addHomeBesideBackButtons(root){
    home.type="button";home.className="light";home.style.marginLeft="6px";
    home.classList.add("home-nav-btn");home.setAttribute("aria-label","Home");home.innerHTML='<svg class="home-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.8 12 3l9 7.8v9.7a.5.5 0 0 1-.5.5h-6v-6.2h-5V21h-6a.5.5 0 0 1-.5-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Home</span>';home.onclick=goHome;
    btn.insertAdjacentElement("afterend",home);
+   const refresh=document.createElement("button");refresh.type="button";refresh.className="light refresh-data-btn";refresh.style.marginLeft="6px";refresh.setAttribute("aria-label","Refresh Data");refresh.textContent="â†» Refresh";refresh.onclick=refreshData;
+   home.insertAdjacentElement("afterend",refresh);
   }
  });
 }
@@ -270,8 +272,22 @@ async function refreshAll(){
   attendance=a.error?[]:(a.data||[]);
   renderHome();
   if(a.error)console.warn("DSR attendance could not be loaded:",a.error.message);
- }catch(e){alert("Could not load data: "+e.message);}
+  return true;
+ }catch(e){console.error("Refresh Data failed:",e);alert("Could not refresh data: "+(e.message||String(e)));return false;}
 }
+async function refreshData(){
+ const buttons=[...document.querySelectorAll(".refresh-data-btn")];
+ buttons.forEach(b=>{b.disabled=true;b.dataset.oldText=b.textContent;b.textContent="Refreshing...";});
+ try{
+  const ok=await refreshAll();
+  if(!ok)return;
+  // Keep the user on the page they refreshed. refreshAll updates the shared
+  // application data and the dashboard without navigating away from details.
+ }finally{
+  buttons.forEach(b=>{b.disabled=false;b.textContent=b.dataset.oldText||"â†» Refresh";delete b.dataset.oldText;});
+ }
+}
+
 function groupName(id){const name=allGroups.find(x=>String(x.id)===String(id))?.group_name||groups.find(x=>String(x.id)===String(id))?.group_name||"Unknown";return name.startsWith("__ARCHIVED_GROUP__:")?name.slice("__ARCHIVED_GROUP__:".length):name;}
 function memberName(id){return members.find(x=>String(x.id)===String(id))?.member_name||"Unknown";}
 function groupPhotoFor(name){
